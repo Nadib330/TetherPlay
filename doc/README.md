@@ -1,4 +1,5 @@
-<p align="center"><a href="https://newpipe.net"><img src="/assets/new_pipe_icon_5.png" width="150"></a></p> 
+<p align="center">
+<img src="fastlane/metadata/android/en-US/images/svgviewer-png-output.png" alt="TetherPlay icon" width="160" />
 
 <div align="center">
 
