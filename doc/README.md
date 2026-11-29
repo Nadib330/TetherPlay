@@ -1,5 +1,5 @@
 <p align="center">
-<img src="fastlane/metadata/android/en-US/images/svgviewer-png-output.png" alt="TetherPlay icon" width="160" />
+<img src="fastlane/metadata/android/en-US/images/icon.jpg" alt="TetherPlay icon" width="160" />
 
 <div align="center">
 
