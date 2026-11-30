@@ -9,7 +9,7 @@
 
 A community-developed app built on NewPipe, with a refreshed interface and YouTube account sign-in.
 <p align="center">
-<a href="https://github.com/Nadib330/TetherPlay/releases" alt="GitHub TetherPlay releases"><img src="https://img.shields.io/github/release/Nadib330/TetherPlay/" ></a>
+<a href="https://github.com/Nadib330/TetherPlay/releases" alt="GitHub TetherPlay releases"><img src="https://img.shields.io/github/v/release/Nadib330/TetherPlay.svg" ></a>
  
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
