@@ -96,6 +96,18 @@ TetherPlay would not exist without the work of open-source projects and their co
 
 Please refer to the respective projects for their licenses, notices, and contribution history.
 
+<div align="center">
+
+<h1><a id="download-now"></a>Download now</h1>
+
+<h3>Android</h3>
+<p>
+  <a href="https://github.com/nadib330/TetherPlay/releases/latest/download/universal-release.apk"><img alt="Download the Android APK" src="assets/badges/platform/android-stable.svg"></a>
+</p>
+<p>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Nadib330/TetherPlay/"><img alt="Add Metrolist to Obtainium" src="assets/badges/platform/store-obtainium.svg"></a>
+  </div>
+  
 ## License
 
 TetherPlay is distributed under the **GNU General Public License v3.0 (GPL-3.0)**, in accordance with the licensing requirements of its GPL-licensed upstream code.
