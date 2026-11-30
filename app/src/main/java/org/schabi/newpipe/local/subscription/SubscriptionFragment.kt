@@ -1,102 +1,283 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TetherPipe contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 package org.schabi.newpipe.local.subscription
 
-import android.content.Context
-import android.content.DialogInterface
 import android.os.Bundle
-import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.SubMenu
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.MimeTypeMap
 import android.widget.Toast
-import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
-import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
-import com.evernote.android.state.State
-import com.xwray.groupie.Group
-import com.xwray.groupie.GroupAdapter
-import com.xwray.groupie.Section
-import com.xwray.groupie.viewbinding.GroupieViewHolder
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.rpooi3.tetherpipe.auth.YouTubeAuthManager
+import com.rpooi3.tetherpipe.auth.YouTubeLoginActivity
+import com.rpooi3.tetherpipe.subscriptions.YouTubeSubscriptionSyncManager
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.CompositeDisposable
+import io.reactivex.rxjava3.schedulers.Schedulers
+import org.schabi.newpipe.BaseFragment
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity.Companion.GROUP_ALL_ID
-import org.schabi.newpipe.databinding.DialogTitleBinding
-import org.schabi.newpipe.databinding.FeedItemCarouselBinding
+import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.databinding.FragmentSubscriptionBinding
-import org.schabi.newpipe.error.ErrorInfo
-import org.schabi.newpipe.error.UserAction
-import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.fragments.BaseStateFragment
-import org.schabi.newpipe.ktx.animate
-import org.schabi.newpipe.local.subscription.SubscriptionViewModel.SubscriptionState
-import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialog
-import org.schabi.newpipe.local.subscription.dialog.FeedGroupReorderDialog
-import org.schabi.newpipe.local.subscription.item.ChannelItem
-import org.schabi.newpipe.local.subscription.item.FeedGroupAddNewGridItem
-import org.schabi.newpipe.local.subscription.item.FeedGroupAddNewItem
-import org.schabi.newpipe.local.subscription.item.FeedGroupCardGridItem
-import org.schabi.newpipe.local.subscription.item.FeedGroupCardItem
-import org.schabi.newpipe.local.subscription.item.FeedGroupCarouselItem
-import org.schabi.newpipe.local.subscription.item.GroupsHeader
-import org.schabi.newpipe.local.subscription.item.Header
-import org.schabi.newpipe.local.subscription.item.ImportSubscriptionsHintPlaceholderItem
+import org.schabi.newpipe.info_list.InfoListAdapter
+import org.schabi.newpipe.info_list.ItemViewMode
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.OnClickGesture
-import org.schabi.newpipe.util.ServiceHelper
-import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountChannels
-import org.schabi.newpipe.util.external_communication.ShareUtils
+import org.schabi.newpipe.util.ThemeHelper
 
-class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
+/**
+ * YouTube Account-Synced Subscriptions Fragment.
+ * Replaces NewPipe's local-only subscription & import/export method with live YouTube account sync.
+ */
+class SubscriptionFragment : BaseFragment() {
+
     private var _binding: FragmentSubscriptionBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var viewModel: SubscriptionViewModel
     private lateinit var subscriptionManager: SubscriptionManager
-    private lateinit var importExportHelper: SubscriptionsImportExportHelper
-    private val disposables: CompositeDisposable = CompositeDisposable()
+    private lateinit var infoListAdapter: InfoListAdapter
+    private val disposables = CompositeDisposable()
 
-    private val groupAdapter = GroupAdapter<GroupieViewHolder<FeedItemCarouselBinding>>()
-    private lateinit var carouselAdapter: GroupAdapter<GroupieViewHolder<FeedItemCarouselBinding>>
-    private lateinit var feedGroupsCarousel: FeedGroupCarouselItem
-    private lateinit var feedGroupsSortMenuItem: GroupsHeader
-    private val subscriptionsSection = Section()
+    private var hasTriggeredInitialSync = false
+    private var lastKnownAuthState = false
 
-    @State
-    @JvmField
-    var itemsListState: Parcelable? = null
-
-    @State
-    @JvmField
-    var feedGroupsCarouselState: Parcelable? = null
+    private val authListener: () -> Unit = {
+        activity?.runOnUiThread {
+            if (isAdded && _binding != null) {
+                refreshState(triggerRemoteSync = true)
+            }
+        }
+    }
 
     init {
         setHasOptionsMenu(true)
     }
 
-    // /////////////////////////////////////////////////////////////////////////
-    // Fragment LifeCycle
-    // /////////////////////////////////////////////////////////////////////////
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         subscriptionManager = SubscriptionManager(requireContext())
-        importExportHelper = SubscriptionsImportExportHelper(this)
+        YouTubeAuthManager.addAuthListener(authListener)
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(R.layout.fragment_subscription, container, false)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentSubscriptionBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
-    override fun onPause() {
-        super.onPause()
-        itemsListState = binding.itemsList.layoutManager?.onSaveInstanceState()
-        feedGroupsCarouselState = feedGroupsCarousel.onSaveInstanceState()
+    override fun initViews(rootView: View, savedInstanceState: Bundle?) {
+        super.initViews(rootView, savedInstanceState)
+
+        infoListAdapter = InfoListAdapter(activity)
+        val viewMode = ThemeHelper.getItemViewMode(requireContext())
+        infoListAdapter.setItemViewMode(viewMode)
+        binding.itemsList.layoutManager = if (viewMode == ItemViewMode.GRID) {
+            GridLayoutManager(requireContext(), ThemeHelper.getGridSpanCountChannels(requireContext()))
+        } else {
+            LinearLayoutManager(requireContext())
+        }
+        binding.itemsList.adapter = infoListAdapter
+
+        infoListAdapter.setOnChannelSelectedListener(object : OnClickGesture<ChannelInfoItem> {
+            override fun selected(selectedItem: ChannelInfoItem) {
+                runCatching {
+                    NavigationHelper.openChannelFragment(
+                        getFM(),
+                        selectedItem.serviceId,
+                        selectedItem.url,
+                        selectedItem.name
+                    )
+                }
+            }
+
+            override fun held(selectedItem: ChannelInfoItem) {
+                confirmUnsubscribe(selectedItem)
+            }
+        })
+
+        binding.subsSignInButton.setOnClickListener {
+            startActivity(YouTubeLoginActivity.createIntent(requireContext()))
+        }
+
+        binding.subsSyncNowButton.setOnClickListener {
+            syncNow(showToast = true, force = true)
+        }
+
+        binding.subsSwipeRefresh.setOnRefreshListener {
+            syncNow(showToast = false, force = true)
+        }
+
+        observeCachedSubscriptions()
+        lastKnownAuthState = YouTubeAuthManager.isLoggedIn(requireContext())
+        refreshState(triggerRemoteSync = true)
+    }
+
+    private fun observeCachedSubscriptions() {
+        disposables.add(
+            subscriptionManager.subscriptions()
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ list ->
+                    if (_binding == null) return@subscribe
+                    renderSubscriptions(list)
+                }, { })
+        )
+    }
+
+    private fun renderSubscriptions(entities: List<SubscriptionEntity>) {
+        val ctx = context ?: return
+        val loggedIn = YouTubeAuthManager.isLoggedIn(ctx)
+        if (!loggedIn) {
+            infoListAdapter.clearStreamItemList()
+            binding.subsSignedOutView.visibility = View.VISIBLE
+            binding.emptyStateView.visibility = View.GONE
+            binding.subsSwipeRefresh.visibility = View.GONE
+            binding.loadingProgressBar.visibility = View.GONE
+            return
+        }
+
+        binding.subsSignedOutView.visibility = View.GONE
+        binding.subsSwipeRefresh.visibility = View.VISIBLE
+
+        val items = entities.map { it.toChannelInfoItem() }
+        infoListAdapter.clearStreamItemList()
+        infoListAdapter.addInfoItemList(items)
+
+        binding.emptyStateView.visibility =
+            if (items.isEmpty() && !binding.subsSwipeRefresh.isRefreshing &&
+                binding.loadingProgressBar.visibility != View.VISIBLE
+            ) View.VISIBLE else View.GONE
+    }
+
+    private fun refreshState(triggerRemoteSync: Boolean) {
+        val ctx = context ?: return
+        val loggedIn = YouTubeAuthManager.isLoggedIn(ctx)
+        if (!loggedIn) {
+            hasTriggeredInitialSync = false
+            binding.subsSignedOutView.visibility = View.VISIBLE
+            binding.emptyStateView.visibility = View.GONE
+            binding.subsSwipeRefresh.visibility = View.GONE
+            binding.loadingProgressBar.visibility = View.GONE
+            return
+        }
+
+        binding.subsSignedOutView.visibility = View.GONE
+        binding.subsSwipeRefresh.visibility = View.VISIBLE
+
+        if (triggerRemoteSync && (!hasTriggeredInitialSync || YouTubeAuthManager.isSubscriptionSyncEnabled(ctx))) {
+            hasTriggeredInitialSync = true
+            syncNow(showToast = false, force = false)
+        }
+    }
+
+    private fun syncNow(showToast: Boolean, force: Boolean = true) {
+        val ctx = context ?: return
+        if (!YouTubeAuthManager.isLoggedIn(ctx)) {
+            binding.subsSwipeRefresh.isRefreshing = false
+            startActivity(YouTubeLoginActivity.createIntent(ctx))
+            return
+        }
+        if (infoListAdapter.itemsList.isEmpty() && !binding.subsSwipeRefresh.isRefreshing) {
+            binding.loadingProgressBar.visibility = View.VISIBLE
+        }
+        binding.emptyStateView.visibility = View.GONE
+
+        disposables.add(
+            YouTubeSubscriptionSyncManager.syncFromYouTube(ctx, force = force)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ count ->
+                    if (_binding == null) return@subscribe
+                    binding.loadingProgressBar.visibility = View.GONE
+                    binding.subsSwipeRefresh.isRefreshing = false
+                    if (count == 0) {
+                        binding.emptyStateView.visibility = View.VISIBLE
+                    }
+                    if (showToast) {
+                        Toast.makeText(
+                            ctx,
+                            getString(R.string.youtube_sync_complete, count),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }, { err ->
+                    if (_binding == null) return@subscribe
+                    binding.loadingProgressBar.visibility = View.GONE
+                    binding.subsSwipeRefresh.isRefreshing = false
+                    if (infoListAdapter.itemsList.isEmpty()) {
+                        binding.emptyStateView.visibility = View.VISIBLE
+                    }
+                    if (showToast) {
+                        Toast.makeText(
+                            ctx,
+                            getString(R.string.youtube_sync_failed, err.message ?: "Error"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                })
+        )
+    }
+
+    private fun confirmUnsubscribe(item: ChannelInfoItem) {
+        val ctx = context ?: return
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(item.name)
+            .setMessage(R.string.unsubscribe)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.unsubscribe) { _, _ ->
+                disposables.add(
+                    YouTubeSubscriptionSyncManager.unsubscribe(ctx, item.url)
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe({
+                            Toast.makeText(ctx, R.string.youtube_unsubscribed_toast, Toast.LENGTH_SHORT)
+                                .show()
+                        }, { err ->
+                            Toast.makeText(
+                                ctx,
+                                err.message ?: getString(R.string.general_error),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        })
+                )
+            }
+            .show()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        super.onCreateOptionsMenu(menu, inflater)
+        activity?.supportActionBar?.setDisplayShowTitleEnabled(true)
+        activity?.supportActionBar?.setTitle(R.string.tab_subscriptions)
+
+        menu.add(0, MENU_SYNC, 0, R.string.youtube_sync_now_title)
+            .setIcon(R.drawable.ic_refresh)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == MENU_SYNC) {
+            syncNow(showToast = true, force = true)
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val nowLoggedIn = YouTubeAuthManager.isLoggedIn(requireContext())
+        if (nowLoggedIn != lastKnownAuthState) {
+            lastKnownAuthState = nowLoggedIn
+            refreshState(triggerRemoteSync = true)
+        }
     }
 
     override fun onDestroyView() {
@@ -105,317 +286,13 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     }
 
     override fun onDestroy() {
+        YouTubeAuthManager.removeAuthListener(authListener)
+        disposables.clear()
         super.onDestroy()
-        disposables.dispose()
-    }
-
-    // ////////////////////////////////////////////////////////////////////////
-    // Menu
-    // ////////////////////////////////////////////////////////////////////////
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        activity.supportActionBar?.setDisplayShowTitleEnabled(true)
-        activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
-
-        buildImportExportMenu(menu)
-    }
-
-    private fun buildImportExportMenu(menu: Menu) {
-        // -- Import --
-        val importSubMenu = menu.addSubMenu(R.string.import_from)
-
-        addMenuItemToSubmenu(importSubMenu, R.string.previous_export) { importExportHelper.onImportPreviousSelected() }
-            .setIcon(R.drawable.ic_backup)
-
-        for (service in ServiceList.all()) {
-            val subscriptionExtractor = service.subscriptionExtractor ?: continue
-
-            val supportedSources = subscriptionExtractor.supportedSources
-            if (supportedSources.isEmpty()) continue
-
-            addMenuItemToSubmenu(importSubMenu, service.serviceInfo.name) {
-                onImportFromServiceSelected(service.serviceId)
-            }
-                .setIcon(ServiceHelper.getIcon(service.serviceId))
-        }
-
-        // -- Export --
-        val exportSubMenu = menu.addSubMenu(R.string.export_to)
-
-        addMenuItemToSubmenu(exportSubMenu, R.string.file) { importExportHelper.onExportSelected() }
-            .setIcon(R.drawable.ic_save)
-    }
-
-    private fun addMenuItemToSubmenu(
-        subMenu: SubMenu,
-        @StringRes title: Int,
-        onClick: Runnable
-    ): MenuItem {
-        return setClickListenerToMenuItem(subMenu.add(title), onClick)
-    }
-
-    private fun addMenuItemToSubmenu(
-        subMenu: SubMenu,
-        title: String,
-        onClick: Runnable
-    ): MenuItem {
-        return setClickListenerToMenuItem(subMenu.add(title), onClick)
-    }
-
-    private fun setClickListenerToMenuItem(
-        menuItem: MenuItem,
-        onClick: Runnable
-    ): MenuItem {
-        menuItem.setOnMenuItemClickListener {
-            onClick.run()
-            true
-        }
-        return menuItem
-    }
-
-    private fun onImportFromServiceSelected(serviceId: Int) {
-        val fragmentManager = fm
-        NavigationHelper.openSubscriptionsImportFragment(fragmentManager, serviceId)
-    }
-
-    private fun openReorderDialog() {
-        FeedGroupReorderDialog().show(parentFragmentManager, null)
-    }
-
-    // ////////////////////////////////////////////////////////////////////////
-    // Fragment Views
-    // ////////////////////////////////////////////////////////////////////////
-
-    override fun initViews(rootView: View, savedInstanceState: Bundle?) {
-        super.initViews(rootView, savedInstanceState)
-        _binding = FragmentSubscriptionBinding.bind(rootView)
-
-        groupAdapter.spanCount = if (SubscriptionViewModel.shouldUseGridForSubscription(requireContext())) getGridSpanCountChannels(context) else 1
-        binding.itemsList.layoutManager = GridLayoutManager(requireContext(), groupAdapter.spanCount).apply {
-            spanSizeLookup = groupAdapter.spanSizeLookup
-        }
-        binding.itemsList.adapter = groupAdapter
-        binding.itemsList.itemAnimator = null
-
-        viewModel = ViewModelProvider(this)[SubscriptionViewModel::class.java]
-        viewModel.stateLiveData.observe(viewLifecycleOwner) { it?.let(this::handleResult) }
-        viewModel.feedGroupsLiveData.observe(viewLifecycleOwner) {
-            it?.let { (groups, listViewMode) ->
-                handleFeedGroups(groups, listViewMode)
-            }
-        }
-
-        setupInitialLayout()
-    }
-
-    private fun setupInitialLayout() {
-        Section().apply {
-            carouselAdapter = GroupAdapter<GroupieViewHolder<FeedItemCarouselBinding>>()
-
-            carouselAdapter.setOnItemClickListener { item, _ ->
-                when (item) {
-                    is FeedGroupCardItem ->
-                        NavigationHelper.openFeedFragment(fm, item.groupId, item.name)
-
-                    is FeedGroupCardGridItem ->
-                        NavigationHelper.openFeedFragment(fm, item.groupId, item.name)
-
-                    is FeedGroupAddNewItem ->
-                        FeedGroupDialog.newInstance().show(fm, null)
-
-                    is FeedGroupAddNewGridItem ->
-                        FeedGroupDialog.newInstance().show(fm, null)
-                }
-            }
-            carouselAdapter.setOnItemLongClickListener { item, _ ->
-                if ((item is FeedGroupCardItem && item.groupId == GROUP_ALL_ID) ||
-                    (item is FeedGroupCardGridItem && item.groupId == GROUP_ALL_ID)
-                ) {
-                    return@setOnItemLongClickListener false
-                }
-
-                when (item) {
-                    is FeedGroupCardItem ->
-                        FeedGroupDialog.newInstance(item.groupId).show(fm, null)
-
-                    is FeedGroupCardGridItem ->
-                        FeedGroupDialog.newInstance(item.groupId).show(fm, null)
-                }
-                return@setOnItemLongClickListener true
-            }
-
-            feedGroupsCarousel = FeedGroupCarouselItem(
-                carouselAdapter = carouselAdapter,
-                listViewMode = viewModel.getListViewMode()
-            )
-
-            feedGroupsSortMenuItem = GroupsHeader(
-                title = getString(R.string.feed_groups_header_title),
-                onSortClicked = ::openReorderDialog,
-                onToggleListViewModeClicked = ::toggleListViewMode,
-                listViewMode = viewModel.getListViewMode()
-            )
-
-            add(Section(feedGroupsSortMenuItem, listOf(feedGroupsCarousel)))
-            groupAdapter.clear()
-            groupAdapter.add(this)
-        }
-
-        subscriptionsSection.setPlaceholder(ImportSubscriptionsHintPlaceholderItem())
-        subscriptionsSection.setHideWhenEmpty(true)
-
-        groupAdapter.add(
-            Section(
-                Header(getString(R.string.tab_subscriptions)),
-                listOf(subscriptionsSection)
-            )
-        )
-    }
-
-    private fun toggleListViewMode() {
-        viewModel.setListViewMode(!viewModel.getListViewMode())
-    }
-
-    private fun showLongTapDialog(selectedItem: ChannelInfoItem) {
-        val commands = arrayOf(
-            getString(R.string.share),
-            getString(R.string.open_in_browser),
-            getString(R.string.unsubscribe)
-        )
-
-        val actions = DialogInterface.OnClickListener { _, i ->
-            when (i) {
-                0 -> ShareUtils.shareText(
-                    requireContext(),
-                    selectedItem.name,
-                    selectedItem.url,
-                    selectedItem.thumbnails
-                )
-
-                1 -> ShareUtils.openUrlInBrowser(requireContext(), selectedItem.url)
-
-                2 -> deleteChannel(selectedItem)
-            }
-        }
-
-        val dialogTitleBinding = DialogTitleBinding.inflate(LayoutInflater.from(requireContext()))
-        dialogTitleBinding.root.isSelected = true
-        dialogTitleBinding.itemTitleView.text = selectedItem.name
-        dialogTitleBinding.itemAdditionalDetails.visibility = View.GONE
-
-        AlertDialog.Builder(requireContext())
-            .setCustomTitle(dialogTitleBinding.root)
-            .setItems(commands, actions)
-            .show()
-    }
-
-    private fun deleteChannel(selectedItem: ChannelInfoItem) {
-        disposables.add(
-            subscriptionManager.deleteSubscription(selectedItem.serviceId, selectedItem.url).subscribe {
-                Toast.makeText(requireContext(), getString(R.string.channel_unsubscribed), Toast.LENGTH_SHORT).show()
-            }
-        )
-    }
-
-    override fun doInitialLoadLogic() = Unit
-    override fun startLoading(forceLoad: Boolean) = Unit
-
-    private val listenerChannelItem = object : OnClickGesture<ChannelInfoItem> {
-        override fun selected(selectedItem: ChannelInfoItem) = NavigationHelper.openChannelFragment(
-            fm,
-            selectedItem.serviceId,
-            selectedItem.url,
-            selectedItem.name
-        )
-
-        override fun held(selectedItem: ChannelInfoItem) = showLongTapDialog(selectedItem)
-    }
-
-    override fun handleResult(result: SubscriptionState) {
-        super.handleResult(result)
-
-        when (result) {
-            is SubscriptionState.LoadedState -> {
-                result.subscriptions.forEach {
-                    if (it is ChannelItem) {
-                        it.gesturesListener = listenerChannelItem
-                        it.itemVersion = if (SubscriptionViewModel.shouldUseGridForSubscription(requireContext())) {
-                            ChannelItem.ItemVersion.GRID
-                        } else {
-                            ChannelItem.ItemVersion.MINI
-                        }
-                    }
-                }
-
-                subscriptionsSection.update(result.subscriptions)
-                subscriptionsSection.setHideWhenEmpty(false)
-
-                if (itemsListState != null) {
-                    binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)
-                    itemsListState = null
-                }
-            }
-
-            is SubscriptionState.ErrorState -> {
-                result.error?.let {
-                    showError(ErrorInfo(result.error, UserAction.SOMETHING_ELSE, "Subscriptions"))
-                }
-            }
-        }
-    }
-
-    private fun handleFeedGroups(groups: List<Group>, listViewMode: Boolean) {
-        if (feedGroupsCarouselState != null) {
-            feedGroupsCarousel.onRestoreInstanceState(feedGroupsCarouselState)
-            feedGroupsCarouselState = null
-        }
-
-        binding.itemsList.post {
-            if (context == null) {
-                // since this part was posted to the next UI cycle, the fragment might have been
-                // removed in the meantime
-                return@post
-            }
-
-            feedGroupsCarousel.listViewMode = listViewMode
-            feedGroupsSortMenuItem.showSortButton = groups.size > 1
-            feedGroupsSortMenuItem.listViewMode = listViewMode
-            feedGroupsCarousel.notifyChanged(FeedGroupCarouselItem.PAYLOAD_UPDATE_LIST_VIEW_MODE)
-            feedGroupsSortMenuItem.notifyChanged(GroupsHeader.PAYLOAD_UPDATE_ICONS)
-
-            // update items here to prevent flickering
-            carouselAdapter.apply {
-                clear()
-                if (listViewMode) {
-                    add(FeedGroupAddNewItem())
-                    add(FeedGroupCardItem(GROUP_ALL_ID, getString(R.string.all), FeedGroupIcon.WHATS_NEW))
-                } else {
-                    add(FeedGroupAddNewGridItem())
-                    add(FeedGroupCardGridItem(GROUP_ALL_ID, getString(R.string.all), FeedGroupIcon.WHATS_NEW))
-                }
-                addAll(groups)
-            }
-        }
-    }
-
-    // /////////////////////////////////////////////////////////////////////////
-    // Contract
-    // /////////////////////////////////////////////////////////////////////////
-
-    override fun showLoading() {
-        super.showLoading()
-        binding.itemsList.animate(false, 100)
-    }
-
-    override fun hideLoading() {
-        super.hideLoading()
-        binding.itemsList.animate(true, 200)
     }
 
     companion object {
-        val JSON_MIME_TYPE = MimeTypeMap.getSingleton()
-            .getMimeTypeFromExtension("json") ?: "application/octet-stream"
+        private const val MENU_SYNC = 2001
+        const val JSON_MIME_TYPE = "application/json"
     }
 }

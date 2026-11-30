@@ -1,21 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingStart="24dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="24dp">
+
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_m3_icon_badge">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_info_outline"
+            app:tint="?attr/colorPrimary" />
+    </FrameLayout>
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/error_message_view"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:text="@string/general_error"
-        android:textSize="16sp"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="17sp"
         android:textStyle="bold"
-        tools:text="Account terminated" />
+        tools:text="Could not load content" />
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/error_message_service_info_view"
@@ -24,7 +45,8 @@
         android:layout_marginTop="6dp"
         android:gravity="center"
         android:text="@string/general_error"
-        android:textSize="16sp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="14sp"
         android:visibility="gone"
         tools:text="YouTube provides this reason:"
         tools:visibility="visible" />
@@ -36,54 +58,58 @@
         android:layout_marginTop="4dp"
         android:gravity="center"
         android:text="@string/general_error"
-        android:textSize="16sp"
-        android:textStyle="italic"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="13.5sp"
         android:visibility="gone"
-        tools:text="This account has been terminated because we received multiple third-party claims of copyright infringement regarding material that the user posted."
+        tools:text="Explanation text"
         tools:visibility="visible" />
 
-
-    <Button
-        android:id="@+id/error_action_button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/error_snackbar_action"
-        android:textAlignment="center"
-        android:textAllCaps="true"
-        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
-        android:textSize="16sp"
-        android:theme="@style/ServiceColoredButton"
-        android:visibility="gone"
-        tools:visibility="visible" />
-
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/error_retry_button"
+        style="@style/Widget.Material3.Button"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_height="44dp"
+        android:layout_marginTop="18dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
         android:text="@string/retry"
-        android:textAlignment="center"
-        android:textAllCaps="true"
-        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
-        android:textSize="16sp"
-        android:theme="@style/ServiceColoredButton"
+        android:textAllCaps="false"
         android:visibility="gone"
+        app:cornerRadius="22dp"
         tools:visibility="visible" />
 
-    <Button
-        android:id="@+id/error_open_in_browser"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/error_action_button"
+        style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="8dp"
-        android:text="@string/open_in_browser"
-        android:textAlignment="center"
-        android:textAllCaps="true"
-        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
-        android:textSize="16sp"
-        android:theme="@style/ServiceColoredButton"
+        android:layout_height="42dp"
+        android:layout_marginTop="10dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:text="@string/error_snackbar_action"
+        android:textAllCaps="false"
         android:visibility="gone"
+        app:cornerRadius="21dp"
+        tools:visibility="visible" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/error_open_in_browser"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="42dp"
+        android:layout_marginTop="10dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:text="@string/open_in_browser"
+        android:textAllCaps="false"
+        android:visibility="gone"
+        app:cornerRadius="21dp"
         tools:visibility="visible" />
 
 </LinearLayout>

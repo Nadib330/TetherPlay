@@ -102,6 +102,7 @@ class PopupPlayerGestureListener(
         } else if (!playerUi.isPopupClosing) {
             playerUi.closeOverlayBinding.closeButton.animate(false, 200)
             binding.closingOverlay.animate(false, 200)
+            playerUi.snapPopupToEdge()
         }
     }
 

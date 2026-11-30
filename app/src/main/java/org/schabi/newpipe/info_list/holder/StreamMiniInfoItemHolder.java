@@ -28,6 +28,10 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
     public final TextView itemUploaderView;
     public final TextView itemDurationView;
     private final AnimatedProgressBar itemProgressView;
+    @androidx.annotation.Nullable
+    private final ImageView itemUploaderAvatarView;
+    @androidx.annotation.Nullable
+    private final View itemOverflowButton;
 
     StreamMiniInfoItemHolder(final InfoItemBuilder infoItemBuilder, final int layoutId,
                              final ViewGroup parent) {
@@ -38,6 +42,8 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
         itemUploaderView = itemView.findViewById(R.id.itemUploaderView);
         itemDurationView = itemView.findViewById(R.id.itemDurationView);
         itemProgressView = itemView.findViewById(R.id.itemProgressView);
+        itemUploaderAvatarView = itemView.findViewById(R.id.itemUploaderAvatarView);
+        itemOverflowButton = itemView.findViewById(R.id.itemOverflowButton);
     }
 
     public StreamMiniInfoItemHolder(final InfoItemBuilder infoItemBuilder, final ViewGroup parent) {
@@ -57,8 +63,7 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
 
         if (item.getDuration() > 0) {
             itemDurationView.setText(Localization.getDurationString(item.getDuration()));
-            itemDurationView.setBackgroundColor(ContextCompat.getColor(itemBuilder.getContext(),
-                    R.color.duration_background_color));
+            itemDurationView.setBackgroundResource(R.drawable.bg_m3_duration_pill);
             itemDurationView.setVisibility(View.VISIBLE);
 
             StreamStateEntity state2 = null;
@@ -77,8 +82,7 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
             }
         } else if (StreamTypeUtil.isLiveStream(item.getStreamType())) {
             itemDurationView.setText(R.string.duration_live);
-            itemDurationView.setBackgroundColor(ContextCompat.getColor(itemBuilder.getContext(),
-                    R.color.live_duration_background_color));
+            itemDurationView.setBackgroundResource(R.drawable.bg_m3_live_pill);
             itemDurationView.setVisibility(View.VISIBLE);
             itemProgressView.setVisibility(View.GONE);
         } else {
@@ -88,6 +92,16 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
 
         // Default thumbnail is shown on error, while loading and if the url is empty
         CoilHelper.INSTANCE.loadThumbnail(itemThumbnailView, item.getThumbnails());
+        if (itemUploaderAvatarView != null) {
+            CoilHelper.INSTANCE.loadAvatar(itemUploaderAvatarView, item.getUploaderAvatars());
+        }
+        if (itemOverflowButton != null) {
+            itemOverflowButton.setOnClickListener(view -> {
+                if (itemBuilder.getOnStreamSelectedListener() != null) {
+                    itemBuilder.getOnStreamSelectedListener().held(item);
+                }
+            });
+        }
 
         itemView.setOnClickListener(view -> {
             if (itemBuilder.getOnStreamSelectedListener() != null) {

@@ -57,3 +57,10 @@
 
 # See https://github.com/TeamNewPipe/NewPipe/issues/13508
 -keep class org.ocpsoft.prettytime.i18n.Resources* { *; }
+
+## TetherPipe rules: keep preference fragments, activities, and WebView JS interface
+-keep class com.rpooi3.tetherpipe.** { *; }
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

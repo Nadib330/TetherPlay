@@ -8,12 +8,15 @@ import android.content.DialogInterface;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
@@ -75,9 +78,12 @@ public final class InfoItemDialog {
         final DialogInterface.OnClickListener action = (d, index) ->
             entries.get(index).action.onClick(fragment, info);
 
-        dialog = new AlertDialog.Builder(activity)
+        final ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                activity, R.layout.item_context_menu_row, android.R.id.text1, items);
+
+        dialog = new MaterialAlertDialogBuilder(activity)
                 .setCustomTitle(bannerView)
-                .setItems(items, action)
+                .setAdapter(adapter, action)
                 .create();
 
     }
@@ -330,6 +336,16 @@ public final class InfoItemDialog {
             addPlayWithKodiEntryIfNeeded();
             addMarkAsWatchedEntryIfNeeded();
             addEntry(StreamDialogDefaultEntry.SHOW_CHANNEL_DETAILS);
+            return this;
+        }
+
+        /**
+         * Appends a custom {@link StreamDialogEntry} directly to the dialog action list.
+         * @param entry the custom entry to add
+         * @return the current {@link Builder} instance
+         */
+        public Builder addCustomEntry(@NonNull final StreamDialogEntry entry) {
+            this.entries.add(entry);
             return this;
         }
 

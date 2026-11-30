@@ -277,6 +277,32 @@ public class StatisticsPlaylistFragment
         PlayButtonHelper.initPlaylistControlClickListener(activity, playlistControlBinding, this);
 
         headerBinding.sortButton.setOnClickListener(view -> toggleSortMode());
+        headerBinding.historyClearButton.setOnClickListener(view ->
+                HistorySettingsFragment.openDeleteWatchHistoryDialog(
+                        requireContext(), recordManager, disposables));
+        headerBinding.historyCountSubtitle.setText(getResources().getQuantityString(
+                R.plurals.videos, result.size(), result.size()));
+
+        headerBinding.historySortChips.setOnCheckedStateChangeListener(null);
+        headerBinding.historySortChips.check(sortMode == StatisticSortMode.MOST_PLAYED
+                ? R.id.chip_most_played
+                : R.id.chip_last_played);
+        headerBinding.historySortChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) {
+                return;
+            }
+            final int id = checkedIds.get(0);
+            final StatisticSortMode newMode = (id == R.id.chip_most_played)
+                    ? StatisticSortMode.MOST_PLAYED
+                    : StatisticSortMode.LAST_PLAYED;
+            if (newMode != sortMode) {
+                sortMode = newMode;
+                setTitle(getString(sortMode == StatisticSortMode.MOST_PLAYED
+                        ? R.string.title_most_played
+                        : R.string.title_last_played));
+                startLoading(true);
+            }
+        });
 
         hideLoading();
     }

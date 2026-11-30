@@ -175,8 +175,7 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
     private void exportDatabase(final StoredFileHelper file, final Uri exportDataUri) {
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             //checkpoint before export
-            final Context appContext = requireContext().getApplicationContext();
-            executor.submit(() -> NewPipeDatabase.checkpoint(appContext)).get();
+            executor.submit(NewPipeDatabase::checkpoint).get();
 
             final SharedPreferences preferences = PreferenceManager
                     .getDefaultSharedPreferences(requireContext());

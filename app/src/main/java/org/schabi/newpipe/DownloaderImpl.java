@@ -78,11 +78,18 @@ public final class DownloaderImpl extends Downloader {
     public String getCookies(final String url) {
         final String youtubeCookie = url.contains(YOUTUBE_DOMAIN)
                 ? getCookie(YOUTUBE_RESTRICTED_MODE_COOKIE_KEY) : null;
+        final String youtubeAuthCookie = url.contains(YOUTUBE_DOMAIN)
+                ? getCookie(com.rpooi3.tetherpipe.auth.YouTubeAuthManager.YOUTUBE_AUTH_COOKIE_KEY)
+                : null;
 
         // Recaptcha cookie is always added TODO: not sure if this is necessary
-        return Stream.of(youtubeCookie, getCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY))
+        return Stream.of(
+                youtubeAuthCookie,
+                youtubeCookie,
+                getCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY))
                 .filter(Objects::nonNull)
                 .flatMap(cookies -> Arrays.stream(cookies.split("; *")))
+                .filter(s -> !s.isEmpty())
                 .distinct()
                 .collect(Collectors.joining("; "));
     }

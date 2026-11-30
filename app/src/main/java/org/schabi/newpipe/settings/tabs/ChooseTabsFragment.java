@@ -248,14 +248,13 @@ public class ChooseTabsFragment extends Fragment {
                                 R.drawable.ic_whatshot));
                     }
                     break;
+                case FEED:
+                case FEEDGROUP:
+                    // What's new / local feed tabs are removed in TetherPipe
+                    break;
                 case PLAYLIST:
                     returnList.add(new ChooseTabListItem(tab.getTabId(),
                             getString(R.string.playlist_page_summary),
-                            tab.getTabIconRes(context)));
-                    break;
-                case FEEDGROUP:
-                    returnList.add(new ChooseTabListItem(tab.getTabId(),
-                            getString(R.string.feed_group_page_summary),
                             tab.getTabIconRes(context)));
                     break;
                 default:

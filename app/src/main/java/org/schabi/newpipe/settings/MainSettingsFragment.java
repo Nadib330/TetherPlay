@@ -22,18 +22,81 @@ public class MainSettingsFragment extends BasePreferenceFragment {
 
         setHasOptionsMenu(true); // Otherwise onCreateOptionsMenu is not called
 
-        // Check if the app is updatable
-        if (!ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
-            getPreferenceScreen().removePreference(
-                    requirePreference(R.string.update_pref_screen_key));
-
-            defaultPreferences.edit().putBoolean(getString(R.string.update_app_key), false).apply();
+        // Hide upstream NewPipe update preferences in TetherPipe
+        final androidx.preference.Preference updatePref =
+                findPreference(getString(R.string.update_pref_screen_key));
+        if (updatePref != null && updatePref.getParent() != null) {
+            updatePref.getParent().removePreference(updatePref);
         }
+        defaultPreferences.edit().putBoolean(getString(R.string.update_app_key), false).apply();
 
         // Hide debug preferences in RELEASE build variant
         if (!DEBUG) {
-            getPreferenceScreen().removePreference(
-                    requirePreference(R.string.debug_pref_screen_key));
+            final androidx.preference.Preference debugPref =
+                    findPreference(getString(R.string.debug_pref_screen_key));
+            if (debugPref != null && debugPref.getParent() != null) {
+                debugPref.getParent().removePreference(debugPref);
+            }
+        }
+
+        final androidx.preference.Preference openLinksPref =
+                findPreference(getString(R.string.open_links_pref_key));
+        if (openLinksPref != null) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                openLinksPref.setOnPreferenceClickListener(p -> {
+                    try {
+                        final android.content.Intent intent = new android.content.Intent(
+                                android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                                android.net.Uri.parse("package:" + requireContext().getPackageName())
+                        );
+                        startActivity(intent);
+                    } catch (final Exception ignored) {
+                        // Ignore on devices without default-links settings activity
+                    }
+                    return true;
+                });
+            } else if (openLinksPref.getParent() != null) {
+                openLinksPref.getParent().removePreference(openLinksPref);
+            }
+        }
+
+        final androidx.preference.Preference aboutPref =
+                findPreference(getString(R.string.about_pref_key));
+        if (aboutPref != null) {
+            aboutPref.setSummary("TetherPlay v" + org.schabi.newpipe.BuildConfig.VERSION_NAME);
+            aboutPref.setOnPreferenceClickListener(p -> {
+                startActivity(com.rpooi3.tetherpipe.about.TetherPipeAboutActivity
+                        .createIntent(requireContext()));
+                return true;
+            });
+        }
+
+        final androidx.preference.Preference faqPref =
+                findPreference(getString(R.string.faq_pref_key));
+        if (faqPref != null) {
+            faqPref.setOnPreferenceClickListener(p -> {
+                startActivity(com.rpooi3.tetherpipe.settings.TetherPipeFaqActivity
+                        .createIntent(requireContext()));
+                return true;
+            });
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        final androidx.preference.Preference ytPref =
+                findPreference(getString(R.string.youtube_account_pref_screen_key));
+        if (ytPref != null && getContext() != null) {
+            if (com.rpooi3.tetherpipe.auth.YouTubeAuthManager.isLoggedIn(requireContext())) {
+                final String name = com.rpooi3.tetherpipe.auth.YouTubeAuthManager
+                        .getAccountName(requireContext());
+                ytPref.setSummary(name.isEmpty()
+                        ? getString(R.string.youtube_account_category_summary)
+                        : name);
+            } else {
+                ytPref.setSummary(R.string.youtube_account_category_summary);
+            }
         }
     }
 
@@ -43,20 +106,11 @@ public class MainSettingsFragment extends BasePreferenceFragment {
             @NonNull final MenuInflater inflater
     ) {
         super.onCreateOptionsMenu(menu, inflater);
-
-        // -- Link settings activity and register menu --
+        // Settings search intentionally removed in TetherPipe v2.2.3
         settingsActivity = (SettingsActivity) getActivity();
-
-        inflater.inflate(R.menu.menu_settings_main_fragment, menu);
-
-        final MenuItem menuSearchItem = menu.getItem(0);
-
-        settingsActivity.setMenuSearchItem(menuSearchItem);
-
-        menuSearchItem.setOnMenuItemClickListener(ev -> {
-            settingsActivity.setSearchActive(true);
-            return true;
-        });
+        if (settingsActivity != null) {
+            settingsActivity.setMenuSearchItem(null);
+        }
     }
 
     @Override

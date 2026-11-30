@@ -111,6 +111,9 @@ open class App :
 
         // Initialize image loader
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        if (prefs.getBoolean(getString(R.string.dynamic_colors_key), false)) {
+            com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this)
+        }
         ImageStrategy.setPreferredImageQuality(
             PreferredImageQuality.fromPreferenceKey(
                 this,
@@ -146,6 +149,7 @@ open class App :
         val key = getString(R.string.recaptcha_cookies_key)
         downloader.setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, prefs.getString(key, null))
         downloader.updateYoutubeRestrictedModeCookies(this)
+        com.rpooi3.tetherpipe.auth.YouTubeAuthManager.syncToDownloader(this)
     }
 
     private fun configureRxJavaErrorHandler() {

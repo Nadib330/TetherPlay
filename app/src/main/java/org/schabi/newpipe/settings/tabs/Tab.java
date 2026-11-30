@@ -165,7 +165,10 @@ public abstract class Tab {
         KIOSK(new KioskTab()),
         CHANNEL(new ChannelTab()),
         PLAYLIST(new PlaylistTab()),
-        FEEDGROUP(new FeedGroupTab());
+        FEEDGROUP(new FeedGroupTab()),
+        HOME(new HomeTab()),
+        PROFILE(new ProfileTab()),
+        SHORTS(new ShortsTab());
 
         private final Tab tab;
 
@@ -192,9 +195,7 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            // TODO: find a better name for the blank tab (maybe "blank_tab") or replace it with
-            //       context.getString(R.string.app_name);
-            return "NewPipe"; // context.getString(R.string.blank_page_summary);
+            return context.getString(R.string.app_name);
         }
 
         @DrawableRes
@@ -742,6 +743,81 @@ public abstract class Tab {
 
         public int getIconId() {
             return iconId;
+        }
+    }
+
+    public static class HomeTab extends Tab {
+        public static final int ID = 10;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.tab_home);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_home;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return new com.rpooi3.tetherpipe.home.YouTubeHomeFragment();
+        }
+    }
+
+    public static class ProfileTab extends Tab {
+        public static final int ID = 11;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.tab_profile);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_person;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return new com.rpooi3.tetherpipe.profile.YouTubeProfileFragment();
+        }
+    }
+
+    public static class ShortsTab extends Tab {
+        public static final int ID = 12;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.tab_shorts);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_shorts;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return new com.rpooi3.tetherpipe.shorts.YouTubeShortsFragment();
         }
     }
 }

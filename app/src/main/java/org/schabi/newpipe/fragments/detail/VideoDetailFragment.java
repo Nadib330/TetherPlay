@@ -21,7 +21,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.res.ColorStateList;
 import android.database.ContentObserver;
+import androidx.core.widget.ImageViewCompat;
+import io.reactivex.rxjava3.core.Completable;
+import org.schabi.newpipe.MainActivity;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.Uri;
@@ -149,6 +153,8 @@ public final class VideoDetailFragment
             App.PACKAGE_NAME + ".VideoDetailFragment.ACTION_SHOW_MAIN_PLAYER";
     public static final String ACTION_HIDE_MAIN_PLAYER =
             App.PACKAGE_NAME + ".VideoDetailFragment.ACTION_HIDE_MAIN_PLAYER";
+    public static final String ACTION_MINIMIZE_MAIN_PLAYER =
+            App.PACKAGE_NAME + ".VideoDetailFragment.ACTION_MINIMIZE_MAIN_PLAYER";
     public static final String ACTION_PLAYER_STARTED =
             App.PACKAGE_NAME + ".VideoDetailFragment.ACTION_PLAYER_STARTED";
     public static final String ACTION_VIDEO_FRAGMENT_RESUMED =
@@ -213,6 +219,11 @@ public final class VideoDetailFragment
     @NonNull
     private final CompositeDisposable disposables = new CompositeDisposable();
     @Nullable
+    private Disposable dislikeCountDisposable;
+    private long fetchedDislikeCount = -1L;
+    @Nullable
+    private String fetchedDislikeVideoId;
+    @Nullable
     private Disposable positionSubscriber = null;
 
     private BottomSheetBehavior<FrameLayout> bottomSheetBehavior;
@@ -245,6 +256,10 @@ public final class VideoDetailFragment
     public void onPlayerConnected(@NonNull final Player connectedPlayer,
                                   final boolean playAfterConnect) {
         player = connectedPlayer;
+
+        if (bottomSheetState == BottomSheetBehavior.STATE_COLLAPSED) {
+            showFloatingLiTubeMiniPlayer();
+        }
 
         // It will do nothing if the player is not in fullscreen mode
         hideSystemUiIfNeeded();
@@ -421,6 +436,10 @@ public final class VideoDetailFragment
             currentWorker.dispose();
         }
         disposables.clear();
+        if (dislikeCountDisposable != null && !dislikeCountDisposable.isDisposed()) {
+            dislikeCountDisposable.dispose();
+        }
+        hideFloatingLiTubeMiniPlayer(false);
         positionSubscriber = null;
         currentWorker = null;
         bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback);
@@ -526,8 +545,10 @@ public final class VideoDetailFragment
         binding.overlayThumbnail.setOnClickListener(overlayListener);
         binding.overlayMetadataLayout.setOnClickListener(overlayListener);
         binding.overlayButtonsLayout.setOnClickListener(overlayListener);
-        binding.overlayCloseButton.setOnClickListener(v -> bottomSheetBehavior
-                .setState(BottomSheetBehavior.STATE_HIDDEN));
+        binding.overlayCloseButton.setOnClickListener(v -> {
+            bottomSheetBehavior.setHideable(true);
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+        });
         binding.overlayPlayQueueButton.setOnClickListener(v -> openPlayQueue(requireContext()));
         binding.overlayPlayPauseButton.setOnClickListener(v -> {
             if (playerIsNotStopped()) {
@@ -597,6 +618,163 @@ public final class VideoDetailFragment
         }
     }
 
+    private void toggleVideoRating(final boolean isLike) {
+        if (currentInfo == null || getContext() == null) {
+            return;
+        }
+        final Context ctx = requireContext();
+        String videoId = com.rpooi3.tetherpipe.likes.LikedVideosManager
+                .extractVideoId(currentInfo.getId());
+        if (videoId == null) {
+            videoId = com.rpooi3.tetherpipe.likes.LikedVideosManager
+                    .extractVideoId(currentInfo.getOriginalUrl());
+        }
+        if (videoId == null) {
+            return;
+        }
+        final com.rpooi3.tetherpipe.likes.LocalVideoRating prev =
+                com.rpooi3.tetherpipe.likes.LikedVideosManager.getRating(ctx, videoId);
+        final com.rpooi3.tetherpipe.likes.LocalVideoRating next;
+        if (isLike) {
+            next = (prev == com.rpooi3.tetherpipe.likes.LocalVideoRating.LIKE)
+                    ? com.rpooi3.tetherpipe.likes.LocalVideoRating.NONE
+                    : com.rpooi3.tetherpipe.likes.LocalVideoRating.LIKE;
+        } else {
+            next = (prev == com.rpooi3.tetherpipe.likes.LocalVideoRating.DISLIKE)
+                    ? com.rpooi3.tetherpipe.likes.LocalVideoRating.NONE
+                    : com.rpooi3.tetherpipe.likes.LocalVideoRating.DISLIKE;
+        }
+
+        com.rpooi3.tetherpipe.likes.LikedVideosManager.setRating(ctx, currentInfo, next);
+        updateLikeDislikeVisualState(currentInfo);
+
+        final int toastRes;
+        if (next == com.rpooi3.tetherpipe.likes.LocalVideoRating.LIKE) {
+            toastRes = R.string.video_liked_toast;
+        } else if (next == com.rpooi3.tetherpipe.likes.LocalVideoRating.DISLIKE) {
+            toastRes = R.string.video_disliked_toast;
+        } else {
+            toastRes = R.string.video_rating_removed_toast;
+        }
+        Toast.makeText(ctx, toastRes, Toast.LENGTH_SHORT).show();
+
+        // Sync rating to YouTube InnerTube in the background when signed in
+        if (com.rpooi3.tetherpipe.auth.YouTubeAuthManager.isLoggedIn(ctx)) {
+            final String targetVideoId = videoId;
+            final com.rpooi3.tetherpipe.innertube.YouTubeInnerTubeClient.VideoRating ytRating;
+            if (next == com.rpooi3.tetherpipe.likes.LocalVideoRating.LIKE) {
+                ytRating = com.rpooi3.tetherpipe.innertube.YouTubeInnerTubeClient.VideoRating.LIKE;
+            } else if (next == com.rpooi3.tetherpipe.likes.LocalVideoRating.DISLIKE) {
+                ytRating = com.rpooi3.tetherpipe.innertube.YouTubeInnerTubeClient.VideoRating.DISLIKE;
+            } else {
+                ytRating = com.rpooi3.tetherpipe.innertube.YouTubeInnerTubeClient.VideoRating.REMOVE;
+            }
+            disposables.add(Completable.fromAction(() ->
+                    com.rpooi3.tetherpipe.innertube.YouTubeInnerTubeClient.rateVideo(
+                            ctx.getApplicationContext(), targetVideoId, ytRating))
+                    .subscribeOn(Schedulers.io())
+                    .subscribe(() -> { }, err -> Log.w(TAG, "YouTube rateVideo failed", err)));
+        }
+    }
+
+    private void updateLikeDislikeVisualState(@NonNull final StreamInfo info) {
+        if (binding == null || getContext() == null) {
+            return;
+        }
+        final Context ctx = requireContext();
+        String videoId = com.rpooi3.tetherpipe.likes.LikedVideosManager
+                .extractVideoId(info.getId());
+        if (videoId == null) {
+            videoId = com.rpooi3.tetherpipe.likes.LikedVideosManager
+                    .extractVideoId(info.getOriginalUrl());
+        }
+        final com.rpooi3.tetherpipe.likes.LocalVideoRating rating =
+                com.rpooi3.tetherpipe.likes.LikedVideosManager.getRating(ctx, videoId);
+        final int activeColor = ThemeHelper.resolveColorFromAttr(
+                ctx, com.google.android.material.R.attr.colorPrimary);
+        final int normalColor = ThemeHelper.resolveColorFromAttr(
+                ctx, com.google.android.material.R.attr.colorOnSurface);
+
+        final boolean isLiked = rating == com.rpooi3.tetherpipe.likes.LocalVideoRating.LIKE;
+        final boolean isDisliked = rating == com.rpooi3.tetherpipe.likes.LocalVideoRating.DISLIKE;
+
+        ImageViewCompat.setImageTintList(
+                binding.detailThumbsUpImgView,
+                ColorStateList.valueOf(isLiked ? activeColor : normalColor));
+        binding.detailThumbsUpCountView.setTextColor(isLiked ? activeColor : normalColor);
+
+        ImageViewCompat.setImageTintList(
+                binding.detailThumbsDownImgView,
+                ColorStateList.valueOf(isDisliked ? activeColor : normalColor));
+        binding.detailThumbsDownCountView.setTextColor(isDisliked ? activeColor : normalColor);
+
+        if (info.getLikeCount() >= 0) {
+            final long displayLikes = info.getLikeCount() + (isLiked ? 1L : 0L);
+            binding.detailThumbsUpCountView.setText(Localization.shortCount(ctx, displayLikes));
+            binding.detailThumbsUpCountView.setVisibility(View.VISIBLE);
+        }
+
+        final long baseDislikes = info.getDislikeCount() >= 0
+                ? info.getDislikeCount()
+                : (videoId != null && videoId.equals(fetchedDislikeVideoId)
+                        ? fetchedDislikeCount
+                        : -1L);
+        if (baseDislikes >= 0) {
+            final long displayDislikes = baseDislikes + (isDisliked ? 1L : 0L);
+            binding.detailThumbsDownCountView.setText(
+                    Localization.shortCount(ctx, displayDislikes));
+            binding.detailThumbsDownCountView.setVisibility(View.VISIBLE);
+        } else {
+            binding.detailThumbsDownCountView.setVisibility(View.GONE);
+        }
+    }
+
+    private void fetchDislikeCountIfNeeded(@NonNull final StreamInfo info) {
+        if (dislikeCountDisposable != null && !dislikeCountDisposable.isDisposed()) {
+            dislikeCountDisposable.dispose();
+        }
+        if (info.getDislikeCount() >= 0) {
+            fetchedDislikeCount = info.getDislikeCount();
+            fetchedDislikeVideoId = null;
+            return;
+        }
+        String videoId = com.rpooi3.tetherpipe.likes.LikedVideosManager
+                .extractVideoId(info.getId());
+        if (videoId == null) {
+            videoId = com.rpooi3.tetherpipe.likes.LikedVideosManager
+                    .extractVideoId(info.getOriginalUrl());
+        }
+        if (videoId == null || videoId.isEmpty()) {
+            fetchedDislikeCount = -1L;
+            fetchedDislikeVideoId = null;
+            return;
+        }
+        final String targetVideoId = videoId;
+        final com.rpooi3.tetherpipe.likes.VoteCounts cached =
+                com.rpooi3.tetherpipe.likes.ReturnYouTubeDislikeRepository
+                        .getCached(targetVideoId);
+        if (cached != null && cached.getDislikes() >= 0L) {
+            fetchedDislikeVideoId = targetVideoId;
+            fetchedDislikeCount = cached.getDislikes();
+            updateLikeDislikeVisualState(info);
+            return;
+        }
+        fetchedDislikeVideoId = targetVideoId;
+        fetchedDislikeCount = -1L;
+        dislikeCountDisposable = com.rpooi3.tetherpipe.likes.ReturnYouTubeDislikeRepository
+                .fetchVotesRx(targetVideoId)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(votes -> {
+                    if (isAdded() && binding != null
+                            && currentInfo != null
+                            && targetVideoId.equals(fetchedDislikeVideoId)
+                            && votes.getDislikes() >= 0L) {
+                        fetchedDislikeCount = votes.getDislikes();
+                        updateLikeDislikeVisualState(currentInfo);
+                    }
+                }, ignored -> { /* Ignore RYD network failures gracefully */ });
+    }
+
     private void toggleTitleAndSecondaryControls() {
         if (binding.detailSecondaryControlPanel.getVisibility() == View.GONE) {
             binding.detailVideoTitleView.setMaxLines(10);
@@ -632,6 +810,31 @@ public final class VideoDetailFragment
                         ? View.VISIBLE
                         : View.GONE
         );
+
+        if (binding.detailDescriptionPreviewCard != null) {
+            binding.detailDescriptionPreviewCard.setOnClickListener(v -> {
+                final int pos = pageAdapter.getItemPositionByTitle(DESCRIPTION_TAB_TAG);
+                if (pos >= 0 && pos < pageAdapter.getCount()) {
+                    binding.viewPager.setCurrentItem(pos, true);
+                } else {
+                    toggleTitleAndSecondaryControls();
+                }
+            });
+        }
+        if (binding.detailCommentsPreviewCard != null) {
+            binding.detailCommentsPreviewCard.setOnClickListener(v -> {
+                final int pos = pageAdapter.getItemPositionByTitle(COMMENTS_TAB_TAG);
+                if (pos >= 0 && pos < pageAdapter.getCount()) {
+                    binding.viewPager.setCurrentItem(pos, true);
+                }
+            });
+        }
+        if (binding.detailLikeButton != null) {
+            binding.detailLikeButton.setOnClickListener(v -> toggleVideoRating(true));
+        }
+        if (binding.detailDislikeButton != null) {
+            binding.detailDislikeButton.setOnClickListener(v -> toggleVideoRating(false));
+        }
         binding.detailControlsCrashThePlayer.setVisibility(
                 DEBUG && PreferenceManager.getDefaultSharedPreferences(getContext())
                         .getBoolean(getString(R.string.show_crash_the_player_key), false)
@@ -1440,7 +1643,12 @@ public final class VideoDetailFragment
                         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
                         break;
                     case ACTION_HIDE_MAIN_PLAYER:
+                        bottomSheetBehavior.setHideable(true);
                         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+                        break;
+                    case ACTION_MINIMIZE_MAIN_PLAYER:
+                        bottomSheetBehavior.setHideable(false);
+                        bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
                         break;
                     case ACTION_PLAYER_STARTED:
                         // If the state is not hidden we don't need to show the mini player
@@ -1459,6 +1667,7 @@ public final class VideoDetailFragment
         final IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(ACTION_SHOW_MAIN_PLAYER);
         intentFilter.addAction(ACTION_HIDE_MAIN_PLAYER);
+        intentFilter.addAction(ACTION_MINIMIZE_MAIN_PLAYER);
         intentFilter.addAction(ACTION_PLAYER_STARTED);
         ContextCompat.registerReceiver(activity, broadcastReceiver, intentFilter,
                 ContextCompat.RECEIVER_EXPORTED);
@@ -1563,35 +1772,64 @@ public final class VideoDetailFragment
             binding.detailViewCountView.setVisibility(View.GONE);
         }
 
-        if (info.getDislikeCount() == -1 && info.getLikeCount() == -1) {
-            binding.detailThumbsDownImgView.setVisibility(View.VISIBLE);
-            binding.detailThumbsUpImgView.setVisibility(View.VISIBLE);
-            binding.detailThumbsUpCountView.setVisibility(View.GONE);
-            binding.detailThumbsDownCountView.setVisibility(View.GONE);
-
-            binding.detailThumbsDisabledView.setVisibility(View.VISIBLE);
-        } else {
-            if (info.getDislikeCount() >= 0) {
-                binding.detailThumbsDownCountView.setText(Localization
-                        .shortCount(activity, info.getDislikeCount()));
-                binding.detailThumbsDownCountView.setVisibility(View.VISIBLE);
-                binding.detailThumbsDownImgView.setVisibility(View.VISIBLE);
+        if (binding.detailUploadDatePreview != null) {
+            final String dateText = info.getTextualUploadDate();
+            if (!isEmpty(dateText)) {
+                binding.detailUploadDatePreview.setText("• " + dateText);
+                binding.detailUploadDatePreview.setVisibility(View.VISIBLE);
             } else {
-                binding.detailThumbsDownCountView.setVisibility(View.GONE);
-                binding.detailThumbsDownImgView.setVisibility(View.GONE);
+                binding.detailUploadDatePreview.setVisibility(View.GONE);
             }
-
-            if (info.getLikeCount() >= 0) {
-                binding.detailThumbsUpCountView.setText(Localization.shortCount(activity,
-                        info.getLikeCount()));
-                binding.detailThumbsUpCountView.setVisibility(View.VISIBLE);
-                binding.detailThumbsUpImgView.setVisibility(View.VISIBLE);
-            } else {
-                binding.detailThumbsUpCountView.setVisibility(View.GONE);
-                binding.detailThumbsUpImgView.setVisibility(View.GONE);
-            }
-            binding.detailThumbsDisabledView.setVisibility(View.GONE);
         }
+
+        if (binding.detailDescriptionPreviewCard != null
+                && binding.detailDescriptionPreviewText != null) {
+            final String rawDesc = info.getDescription() != null
+                    ? info.getDescription().content()
+                    : "";
+            final String plainDesc = rawDesc != null
+                    ? android.text.Html.fromHtml(rawDesc,
+                            android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim()
+                    : "";
+            if (!plainDesc.isEmpty()) {
+                binding.detailDescriptionPreviewText.setText(plainDesc);
+                binding.detailDescriptionPreviewCard.setVisibility(View.VISIBLE);
+            } else {
+                binding.detailDescriptionPreviewText.setText(
+                        getString(R.string.player_description_card_title));
+                binding.detailDescriptionPreviewCard.setVisibility(
+                        showDescription ? View.VISIBLE : View.GONE);
+            }
+        }
+
+        if (binding.detailCommentsPreviewCard != null) {
+            binding.detailCommentsPreviewCard.setVisibility(
+                    shouldShowComments() ? View.VISIBLE : View.GONE);
+        }
+
+        // Keep both Like and Dislike always visible side-by-side in the split pill tile
+        binding.detailThumbsUpImgView.setVisibility(View.VISIBLE);
+        binding.detailThumbsDownImgView.setVisibility(View.VISIBLE);
+        binding.detailThumbsDisabledView.setVisibility(View.GONE);
+
+        if (info.getLikeCount() >= 0) {
+            binding.detailThumbsUpCountView.setText(Localization
+                    .shortCount(activity, info.getLikeCount()));
+            binding.detailThumbsUpCountView.setVisibility(View.VISIBLE);
+        } else {
+            binding.detailThumbsUpCountView.setVisibility(View.GONE);
+        }
+
+        if (info.getDislikeCount() >= 0) {
+            binding.detailThumbsDownCountView.setText(Localization
+                    .shortCount(activity, info.getDislikeCount()));
+            binding.detailThumbsDownCountView.setVisibility(View.VISIBLE);
+        } else {
+            binding.detailThumbsDownCountView.setVisibility(View.GONE);
+        }
+
+        fetchDislikeCountIfNeeded(info);
+        updateLikeDislikeVisualState(info);
 
         if (info.getDuration() > 0) {
             binding.detailDurationView.setText(Localization.getDurationString(info.getDuration()));
@@ -1649,6 +1887,76 @@ public final class VideoDetailFragment
         binding.detailControlsPopup.setVisibility(noVideoStreams ? View.GONE : View.VISIBLE);
         binding.detailThumbnailPlayButton.setImageResource(
                 noVideoStreams ? R.drawable.ic_headset_shadow : R.drawable.ic_play_arrow_shadow);
+        setupWatchSubscribeButton(info);
+    }
+
+    private void setupWatchSubscribeButton(@NonNull final StreamInfo info) {
+        final com.google.android.material.button.MaterialButton subButton =
+                binding.getRoot().findViewById(R.id.detail_subscribe_button);
+        if (subButton == null) {
+            return;
+        }
+        final String channelUrl = !isEmpty(info.getSubChannelUrl())
+                ? info.getSubChannelUrl()
+                : info.getUploaderUrl();
+        final String channelName = !isEmpty(info.getSubChannelName())
+                ? info.getSubChannelName()
+                : info.getUploaderName();
+        if (isEmpty(channelUrl)) {
+            subButton.setVisibility(View.GONE);
+            return;
+        }
+        subButton.setVisibility(View.VISIBLE);
+        final String cleanId = com.rpooi3.tetherpipe.innertube.YouTubeInnerTubeClient
+                .extractChannelId(channelUrl);
+        final String normalizedUrl = cleanId != null
+                ? "https://www.youtube.com/channel/" + cleanId
+                : channelUrl;
+
+        final org.schabi.newpipe.local.subscription.SubscriptionManager sm =
+                new org.schabi.newpipe.local.subscription.SubscriptionManager(requireContext());
+        disposables.add(sm.subscriptionTable()
+                .getSubscriptionFlowable(info.getServiceId(), normalizedUrl)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(entities -> {
+                    final boolean subscribed = entities != null && !entities.isEmpty();
+                    subButton.setText(subscribed
+                            ? R.string.subscribed_button_title
+                            : R.string.subscribe_button_title);
+                    subButton.setAlpha(subscribed ? 0.8f : 1.0f);
+                    subButton.setOnClickListener(v -> {
+                        if (!com.rpooi3.tetherpipe.auth.YouTubeAuthManager
+                                .isLoggedIn(requireContext())) {
+                            startActivity(com.rpooi3.tetherpipe.auth.YouTubeLoginActivity
+                                    .createIntent(requireContext()));
+                            return;
+                        }
+                        subButton.setEnabled(false);
+                        final io.reactivex.rxjava3.core.Completable action = subscribed
+                                ? com.rpooi3.tetherpipe.subscriptions.YouTubeSubscriptionSyncManager
+                                .unsubscribe(requireContext(), normalizedUrl)
+                                : io.reactivex.rxjava3.core.Completable.fromAction(() ->
+                                com.rpooi3.tetherpipe.subscriptions.YouTubeSubscriptionSyncManager
+                                        .subscribeByUrlBlocking(
+                                                requireContext(),
+                                                normalizedUrl,
+                                                channelName != null ? channelName : "",
+                                                null,
+                                                info.getUploaderSubscriberCount()))
+                                .subscribeOn(Schedulers.io());
+                        disposables.add(action
+                                .observeOn(AndroidSchedulers.mainThread())
+                                .subscribe(
+                                        () -> subButton.setEnabled(true),
+                                        err -> {
+                                            subButton.setEnabled(true);
+                                            Toast.makeText(requireContext(),
+                                                    err.getMessage() != null
+                                                            ? err.getMessage() : "Error",
+                                                    Toast.LENGTH_SHORT).show();
+                                        }));
+                    });
+                }, err -> { }));
     }
 
     private void displayUploaderAsSubChannel(final StreamInfo info) {
@@ -2318,27 +2626,118 @@ public final class VideoDetailFragment
     }
 
     /**
-     * When the mini player exists the view underneath it is not touchable.
-     * Bottom padding should be equal to the mini player's height in this case
+     * Keeps MainFragment's bottom navigation bar pinned at the very bottom while floating the
+     * minimized mini-player directly above it. On sub-fragments without a bottom bar, falls back
+     * to standard bottom padding on fragment_holder.
      *
-     * @param showMore whether main fragment should be expanded or not
+     * @param showMore whether main fragment should be expanded (no mini-player) or not
      */
     private void manageSpaceAtTheBottom(final boolean showMore) {
-        final int peekHeight = getResources().getDimensionPixelSize(R.dimen.mini_player_height);
-        final ViewGroup holder = requireActivity().findViewById(R.id.fragment_holder);
-        final int newBottomPadding;
-        if (showMore) {
-            newBottomPadding = 0;
-        } else {
-            newBottomPadding = peekHeight;
+        // Floating LiTube mini-player hovers over content without eating bottom space
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setMainMiniPlayerInset(0);
+            final com.rpooi3.tetherpipe.player.LiTubeMiniPlayerHost host =
+                    ((MainActivity) getActivity()).getFloatingMiniPlayerHost();
+            if (host != null) {
+                host.setBottomDockHeightPx(((MainActivity) getActivity()).getMainBottomBarHeight());
+            }
         }
-        if (holder.getPaddingBottom() == newBottomPadding) {
+        updatePlayerHolderBottomMargin(false);
+    }
+
+    private void showFloatingLiTubeMiniPlayer() {
+        if (!(getActivity() instanceof MainActivity) || binding == null) {
             return;
         }
-        holder.setPadding(holder.getPaddingLeft(),
-                holder.getPaddingTop(),
-                holder.getPaddingRight(),
-                newBottomPadding);
+        final MainActivity mainActivity = (MainActivity) getActivity();
+        final com.rpooi3.tetherpipe.player.LiTubeMiniPlayerHost host =
+                mainActivity.getFloatingMiniPlayerHost();
+        if (host == null) {
+            return;
+        }
+        binding.overlayLayout.setVisibility(View.GONE);
+        if (bottomSheetBehavior != null) {
+            bottomSheetBehavior.setPeekHeight(0);
+        }
+        host.setBottomDockHeightPx(mainActivity.getMainBottomBarHeight());
+        host.setCallbacks(new com.rpooi3.tetherpipe.player.LiTubeMiniPlayerHost.Callbacks() {
+            @Override
+            public void onRestoreWatchScreen() {
+                if (!isAdded()) {
+                    return;
+                }
+                hideFloatingLiTubeMiniPlayer(true);
+                if (bottomSheetBehavior != null) {
+                    bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                }
+            }
+
+            @Override
+            public void onCloseMiniPlayer() {
+                if (!isAdded()) {
+                    return;
+                }
+                if (bottomSheetBehavior != null) {
+                    bottomSheetBehavior.setHideable(true);
+                    bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+                } else {
+                    cleanUp();
+                }
+            }
+
+            @Override
+            public void onOpenQueue() {
+                if (isAdded()) {
+                    NavigationHelper.openPlayQueue(requireContext());
+                }
+            }
+        });
+        final List<Image> thumbs = currentInfo != null ? currentInfo.getThumbnails() : null;
+        host.show(player, thumbs);
+    }
+
+    private void hideFloatingLiTubeMiniPlayer(final boolean restoreMainSurface) {
+        if (!(getActivity() instanceof MainActivity)) {
+            return;
+        }
+        final com.rpooi3.tetherpipe.player.LiTubeMiniPlayerHost host =
+                ((MainActivity) getActivity()).getFloatingMiniPlayerHost();
+        if (host != null && host.isShowing()) {
+            host.hide(restoreMainSurface);
+        }
+        if (restoreMainSurface && isPlayerAvailable()) {
+            player.UIs().get(MainPlayerUi.class)
+                    .ifPresent(VideoPlayerUi::setupVideoSurfaceIfNeeded);
+        }
+    }
+
+    private void updatePlayerHolderBottomMargin(final boolean dockAboveBottomBar) {
+        if (getActivity() == null) {
+            return;
+        }
+        final View bottomSheetLayout = getActivity().findViewById(R.id.fragment_player_holder);
+        if (bottomSheetLayout == null) {
+            return;
+        }
+        final int targetMargin = (dockAboveBottomBar && getActivity() instanceof MainActivity)
+                ? ((MainActivity) getActivity()).getMainBottomBarHeight()
+                : 0;
+        final ViewGroup.LayoutParams rawLp = bottomSheetLayout.getLayoutParams();
+        if (rawLp instanceof ViewGroup.MarginLayoutParams) {
+            final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawLp;
+            if (lp.bottomMargin != targetMargin) {
+                lp.bottomMargin = targetMargin;
+                bottomSheetLayout.setLayoutParams(lp);
+            }
+        }
+    }
+
+    public void refreshMiniPlayerPosition() {
+        if (!isAdded() || bottomSheetBehavior == null) {
+            return;
+        }
+        final boolean hidden = bottomSheetState == BottomSheetBehavior.STATE_HIDDEN;
+        manageSpaceAtTheBottom(hidden);
     }
 
     private void setupBottomPlayer() {
@@ -2348,18 +2747,23 @@ public final class VideoDetailFragment
 
         final FrameLayout bottomSheetLayout = activity.findViewById(R.id.fragment_player_holder);
         bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetLayout);
+        bottomSheetBehavior.setHideable(
+                lastStableBottomSheetState == BottomSheetBehavior.STATE_HIDDEN);
         bottomSheetBehavior.setState(lastStableBottomSheetState);
         updateBottomSheetState(lastStableBottomSheetState);
 
-        final int peekHeight = getResources().getDimensionPixelSize(R.dimen.mini_player_height);
+        final int peekHeight = 0;
         if (bottomSheetState != BottomSheetBehavior.STATE_HIDDEN) {
             manageSpaceAtTheBottom(false);
             bottomSheetBehavior.setPeekHeight(peekHeight);
             if (bottomSheetState == BottomSheetBehavior.STATE_COLLAPSED) {
-                binding.overlayLayout.setAlpha(MAX_OVERLAY_ALPHA);
+                binding.overlayLayout.setVisibility(View.GONE);
+                showFloatingLiTubeMiniPlayer();
             } else if (bottomSheetState == BottomSheetBehavior.STATE_EXPANDED) {
                 binding.overlayLayout.setAlpha(0);
+                binding.overlayLayout.setVisibility(View.GONE);
                 setOverlayElementsClickable(false);
+                hideFloatingLiTubeMiniPlayer(true);
             }
         }
 
@@ -2370,6 +2774,7 @@ public final class VideoDetailFragment
 
                 switch (newState) {
                     case BottomSheetBehavior.STATE_HIDDEN:
+                        hideFloatingLiTubeMiniPlayer(false);
                         moveFocusToMainFragment(true);
                         manageSpaceAtTheBottom(true);
 
@@ -2377,10 +2782,12 @@ public final class VideoDetailFragment
                         cleanUp();
                         break;
                     case BottomSheetBehavior.STATE_EXPANDED:
+                        bottomSheetBehavior.setHideable(false);
+                        hideFloatingLiTubeMiniPlayer(true);
                         moveFocusToMainFragment(false);
                         manageSpaceAtTheBottom(false);
 
-                        bottomSheetBehavior.setPeekHeight(peekHeight);
+                        bottomSheetBehavior.setPeekHeight(0);
                         // Disable click because overlay buttons located on top of buttons
                         // from the player
                         setOverlayElementsClickable(false);
@@ -2400,15 +2807,15 @@ public final class VideoDetailFragment
                         moveFocusToMainFragment(true);
                         manageSpaceAtTheBottom(false);
 
-                        bottomSheetBehavior.setPeekHeight(peekHeight);
+                        bottomSheetBehavior.setPeekHeight(0);
 
-                        // Re-enable clicks
-                        setOverlayElementsClickable(true);
+                        // Hand minimized playback off to the floating LiTube mini-player
+                        setOverlayElementsClickable(false);
                         if (isPlayerAvailable()) {
                             player.UIs().get(MainPlayerUi.class)
                                     .ifPresent(MainPlayerUi::closeItemsList);
                         }
-                        setOverlayLook(binding.appBarLayout, behavior, 0);
+                        showFloatingLiTubeMiniPlayer();
                         break;
                     case BottomSheetBehavior.STATE_DRAGGING:
                     case BottomSheetBehavior.STATE_SETTLING:
@@ -2430,6 +2837,9 @@ public final class VideoDetailFragment
 
             @Override
             public void onSlide(@NonNull final View bottomSheet, final float slideOffset) {
+                if (slideOffset > 0.12f) {
+                    updatePlayerHolderBottomMargin(false);
+                }
                 setOverlayLook(binding.appBarLayout, behavior, slideOffset);
             }
         };
@@ -2463,6 +2873,16 @@ public final class VideoDetailFragment
         binding.overlayChannelTextView.setText(isEmpty(uploader) ? "" : uploader);
         binding.overlayThumbnail.setImageDrawable(null);
         CoilHelper.INSTANCE.loadDetailsThumbnail(binding.overlayThumbnail, thumbnails);
+        if (getActivity() instanceof MainActivity) {
+            final com.rpooi3.tetherpipe.player.LiTubeMiniPlayerHost host =
+                    ((MainActivity) getActivity()).getFloatingMiniPlayerHost();
+            if (host != null) {
+                host.updateMetadata(thumbnails);
+                if (host.isShowing()) {
+                    host.syncPlaybackState(player);
+                }
+            }
+        }
     }
 
     private void setOverlayPlayPauseImage(final boolean playerIsPlaying) {
@@ -2470,6 +2890,13 @@ public final class VideoDetailFragment
                 ? R.drawable.ic_pause
                 : R.drawable.ic_play_arrow;
         binding.overlayPlayPauseButton.setImageResource(drawable);
+        if (getActivity() instanceof MainActivity) {
+            final com.rpooi3.tetherpipe.player.LiTubeMiniPlayerHost host =
+                    ((MainActivity) getActivity()).getFloatingMiniPlayerHost();
+            if (host != null && host.isShowing()) {
+                host.syncPlaybackState(player);
+            }
+        }
     }
 
     private void setOverlayLook(final AppBarLayout appBar,

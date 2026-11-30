@@ -5,32 +5,39 @@
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="4dp"
+    android:background="@drawable/bg_m3_card_single"
     android:clickable="true"
     android:focusable="true"
-    android:padding="@dimen/comments_vertical_padding">
+    android:foreground="?attr/selectableItemBackground"
+    android:padding="14dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/itemThumbnailView"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:layout_alignParentStart="true"
         android:layout_alignParentTop="true"
-        android:layout_marginEnd="@dimen/comment_item_avatar_right_margin"
+        android:layout_marginEnd="12dp"
         android:focusable="false"
+        android:scaleType="centerCrop"
         android:src="@drawable/placeholder_person"
-        app:shapeAppearance="@style/CircularImageView"
-        tools:ignore="RtlHardcoded" />
+        app:shapeAppearance="@style/CircularImageView" />
 
     <ImageView
         android:id="@+id/detail_pinned_view"
-        android:layout_width="@dimen/video_item_detail_pinned_image_width"
-        android:layout_height="@dimen/video_item_detail_pinned_image_height"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
         android:layout_alignParentTop="true"
-        android:layout_marginEnd="@dimen/video_item_detail_pinned_right_margin"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="6dp"
         android:layout_toEndOf="@+id/itemThumbnailView"
         android:contentDescription="@string/detail_pinned_comment_view_description"
-        android:src="@drawable/ic_pin" />
+        android:src="@drawable/ic_pin"
+        app:tint="?attr/colorPrimary" />
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/itemTitleView"
@@ -39,31 +46,35 @@
         android:layout_alignParentTop="true"
         android:layout_toEndOf="@+id/detail_pinned_view"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:lines="1"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textSize="@dimen/comment_item_title_text_size"
-        tools:text="Author Name, Lorem ipsum • 5 months ago" />
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12.5sp"
+        tools:text="Author Name • 5 months ago" />
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/itemCommentContentView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/itemTitleView"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="5dp"
         android:layout_toEndOf="@+id/itemThumbnailView"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        android:textSize="@dimen/comment_item_content_text_size"
-        tools:text="@tools:sample/lorem/random[1]" />
+        android:lineSpacingExtra="2dp"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="14sp"
+        tools:text="Comment content text" />
 
     <ImageView
         android:id="@+id/detail_thumbs_up_img_view"
-        android:layout_width="@dimen/video_item_detail_like_image_width"
-        android:layout_height="@dimen/video_item_detail_like_image_height"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
         android:layout_below="@id/itemCommentContentView"
         android:layout_alignBottom="@+id/replies_button"
+        android:layout_marginTop="8dp"
         android:layout_toEndOf="@+id/itemThumbnailView"
         android:contentDescription="@string/detail_likes_img_view_description"
-        android:src="@drawable/ic_thumb_up" />
+        android:src="@drawable/ic_thumb_up"
+        app:tint="?attr/colorOnSurfaceVariant" />
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/detail_thumbs_up_count_view"
@@ -71,34 +82,41 @@
         android:layout_height="wrap_content"
         android:layout_alignTop="@id/detail_thumbs_up_img_view"
         android:layout_alignBottom="@id/detail_thumbs_up_img_view"
-        android:layout_marginStart="@dimen/video_item_detail_like_margin"
+        android:layout_marginStart="6dp"
         android:layout_toEndOf="@id/detail_thumbs_up_img_view"
         android:gravity="center"
         android:lines="1"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        android:textSize="@dimen/video_item_detail_likes_text_size"
-        tools:text="12M" />
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12.5sp"
+        tools:text="1.2K" />
 
     <ImageView
         android:id="@+id/detail_heart_image_view"
-        android:layout_width="@dimen/video_item_detail_heart_image_size"
-        android:layout_height="@dimen/video_item_detail_heart_image_size"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
         android:layout_alignTop="@id/detail_thumbs_up_img_view"
         android:layout_alignBottom="@id/detail_thumbs_up_img_view"
-        android:layout_marginStart="@dimen/video_item_detail_heart_margin"
+        android:layout_marginStart="10dp"
         android:layout_toEndOf="@+id/detail_thumbs_up_count_view"
         android:contentDescription="@string/detail_heart_img_view_description"
         android:src="@drawable/ic_heart" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/replies_button"
-        style="?android:attr/borderlessButtonStyle"
+        style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="34dp"
         android:layout_below="@id/itemCommentContentView"
         android:layout_alignParentEnd="true"
-        android:layout_marginStart="@dimen/video_item_detail_heart_margin"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="4dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
         android:minHeight="0dp"
-        tools:text="543 replies" />
+        android:paddingHorizontal="10dp"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="13sp"
+        tools:text="14 replies" />
 
 </RelativeLayout>

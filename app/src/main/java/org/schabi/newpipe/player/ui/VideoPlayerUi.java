@@ -189,10 +189,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         final ContextThemeWrapper themeWrapper = new ContextThemeWrapper(context,
                 R.style.DarkPopupMenu);
 
-        qualityPopupMenu = new PopupMenu(themeWrapper, binding.qualityTextView);
-        audioTrackPopupMenu = new PopupMenu(themeWrapper, binding.audioTrackTextView);
-        playbackSpeedPopupMenu = new PopupMenu(context, binding.playbackSpeed);
-        captionPopupMenu = new PopupMenu(themeWrapper, binding.captionTextView);
+        qualityPopupMenu = new PopupMenu(themeWrapper, binding.moreOptionsButton);
+        audioTrackPopupMenu = new PopupMenu(themeWrapper, binding.moreOptionsButton);
+        playbackSpeedPopupMenu = new PopupMenu(themeWrapper, binding.moreOptionsButton);
+        captionPopupMenu = new PopupMenu(themeWrapper, binding.liTubeSubtitlesButton);
 
         binding.progressBarLoadingPanel.getIndeterminateDrawable()
                 .setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
@@ -214,6 +214,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         binding.playbackSeekBar.setOnSeekBarChangeListener(this);
         binding.captionTextView.setOnClickListener(makeOnClickListener(this::onCaptionClicked));
+        binding.liTubeSubtitlesButton.setOnClickListener(
+                makeOnClickListener(this::onCaptionClicked));
         binding.resizeTextView.setOnClickListener(makeOnClickListener(this::onResizeClicked));
         binding.playbackLiveSync.setOnClickListener(makeOnClickListener(player::seekToDefault));
 
@@ -248,11 +250,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }));
         binding.playWithKodi.setOnClickListener(makeOnClickListener(this::onPlayWithKodiClicked));
         binding.openInBrowser.setOnClickListener(makeOnClickListener(this::onOpenInBrowserClicked));
-        binding.playerCloseButton.setOnClickListener(makeOnClickListener(() ->
-                // set package to this app's package to prevent the intent from being seen outside
-                context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_HIDE_MAIN_PLAYER)
-                        .setPackage(App.PACKAGE_NAME))
-        ));
+        binding.playerCloseButton.setOnClickListener(makeOnClickListener(() -> {
+            if (this instanceof MainPlayerUi && ((MainPlayerUi) this).isFullscreen()) {
+                ((MainPlayerUi) this).toggleFullscreen();
+            } else {
+                // Minimize to floating LiTube mini-player
+                context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_MINIMIZE_MAIN_PLAYER)
+                        .setPackage(App.PACKAGE_NAME));
+            }
+        }));
         binding.switchMute.setOnClickListener(makeOnClickListener(player::toggleMute));
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, (view, windowInsets) -> {
@@ -290,6 +296,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.playbackSpeed.setOnClickListener(null);
         binding.playbackSeekBar.setOnSeekBarChangeListener(null);
         binding.captionTextView.setOnClickListener(null);
+        binding.liTubeSubtitlesButton.setOnClickListener(null);
         binding.resizeTextView.setOnClickListener(null);
         binding.playbackLiveSync.setOnClickListener(null);
 
@@ -818,15 +825,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         switch (action) {
             case PLAY:
                 button.setContentDescription(context.getString(R.string.play));
-                button.setImageResource(R.drawable.ic_play_arrow);
+                button.setImageResource(R.drawable.ic_litube_player_play);
                 break;
             case PAUSE:
                 button.setContentDescription(context.getString(R.string.pause));
-                button.setImageResource(R.drawable.ic_pause);
+                button.setImageResource(R.drawable.ic_litube_player_pause);
                 break;
             case REPLAY:
                 button.setContentDescription(context.getString(R.string.replay));
-                button.setImageResource(R.drawable.ic_replay);
+                button.setImageResource(R.drawable.ic_litube_replay);
                 break;
         }
     }
@@ -1459,14 +1466,20 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         // Build UI
         buildCaptionMenu(availableLanguages);
-        if (player.getTrackSelector().getParameters().getRendererDisabled(
-                player.getCaptionRendererIndex()) || selectedTracks.isEmpty()) {
+        final boolean captionsDisabled = player.getTrackSelector().getParameters()
+                .getRendererDisabled(player.getCaptionRendererIndex()) || selectedTracks.isEmpty();
+        if (captionsDisabled) {
             binding.captionTextView.setText(R.string.caption_none);
         } else {
             binding.captionTextView.setText(selectedTracks.get().language);
         }
-        binding.captionTextView.setVisibility(
-                availableLanguages.isEmpty() ? View.GONE : View.VISIBLE);
+        final boolean hasCaptions = !availableLanguages.isEmpty();
+        binding.captionTextView.setVisibility(hasCaptions ? View.VISIBLE : View.GONE);
+        binding.liTubeSubtitlesButton.setVisibility(hasCaptions ? View.VISIBLE : View.GONE);
+        binding.liTubeSubtitlesButton.setImageResource(captionsDisabled
+                ? R.drawable.ic_litube_subtitles_off : R.drawable.ic_litube_subtitles_on);
+        binding.liTubeSubtitlesButton.setImageTintList(android.content.res.ColorStateList.valueOf(
+                captionsDisabled ? 0xEBFFFFFF : 0xFFFF0000));
     }
 
     @Override
@@ -1573,22 +1586,135 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (DEBUG) {
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
+        final android.content.Context uiCtx = binding.getRoot().getContext();
+        final java.util.List<com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem>
+                sheetItems = new java.util.ArrayList<>();
 
-        final boolean isMoreControlsVisible =
-                binding.secondaryControls.getVisibility() == View.VISIBLE;
+        final CharSequence qualityLabel = binding.qualityTextView.getText();
+        if (qualityLabel != null && qualityLabel.length() > 0) {
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_litube_settings,
+                    context.getString(R.string.default_resolution_title),
+                    qualityLabel.toString(),
+                    () -> {
+                        onQualityClicked();
+                        return kotlin.Unit.INSTANCE;
+                    }));
+        }
 
-        animateRotation(binding.moreOptionsButton, DEFAULT_CONTROLS_DURATION,
-                isMoreControlsVisible ? 0 : 180);
-        animate(binding.secondaryControls, !isMoreControlsVisible, DEFAULT_CONTROLS_DURATION,
-                AnimationType.SLIDE_AND_ALPHA, 0, () -> {
-                    // Fix for a ripple effect on background drawable.
-                    // When view returns from GONE state it takes more milliseconds than returning
-                    // from INVISIBLE state. And the delay makes ripple background end to fast
-                    if (isMoreControlsVisible) {
-                        binding.secondaryControls.setVisibility(View.INVISIBLE);
+        final CharSequence speedLabel = binding.playbackSpeed.getText();
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_play_arrow,
+                context.getString(R.string.playback_speed_control),
+                speedLabel != null ? speedLabel.toString() : "1x",
+                () -> {
+                    onPlaybackSpeedClicked();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        final CharSequence audioLabel = binding.audioTrackTextView.getText();
+        if (audioLabel != null && audioLabel.length() > 0) {
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_headset,
+                    context.getString(R.string.audio_track_present_in_video),
+                    audioLabel.toString(),
+                    () -> {
+                        onAudioTracksClicked();
+                        return kotlin.Unit.INSTANCE;
+                    }));
+        }
+
+        if (binding.liTubeSubtitlesButton.getVisibility() == View.VISIBLE) {
+            final CharSequence captionLabel = binding.captionTextView.getText();
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_litube_subtitles_on,
+                    context.getString(R.string.caption_setting_title),
+                    captionLabel != null ? captionLabel.toString() : null,
+                    () -> {
+                        onCaptionClicked();
+                        return kotlin.Unit.INSTANCE;
+                    }));
+        }
+
+        if (binding.segmentsButton.getVisibility() == View.VISIBLE) {
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_menu_book,
+                    context.getString(R.string.chapters),
+                    null,
+                    () -> {
+                        binding.segmentsButton.performClick();
+                        return kotlin.Unit.INSTANCE;
+                    }));
+        }
+
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_litube_queue,
+                context.getString(R.string.open_play_queue),
+                null,
+                () -> {
+                    if (binding.queueButton.getVisibility() == View.VISIBLE) {
+                        binding.queueButton.performClick();
+                    } else {
+                        org.schabi.newpipe.util.NavigationHelper.openPlayQueue(context);
                     }
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        final CharSequence resizeLabel = binding.resizeTextView.getText();
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_litube_fullscreen,
+                context.getString(R.string.resize_fit),
+                resizeLabel != null ? resizeLabel.toString() : null,
+                () -> {
+                    onResizeClicked();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_repeat,
+                context.getString(R.string.player_repeat_mode),
+                null,
+                () -> {
+                    onRepeatClicked();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                player.isMuted() ? R.drawable.ic_volume_off : R.drawable.ic_volume_up,
+                context.getString(player.isMuted() ? R.string.unmute : R.string.mute),
+                null,
+                () -> {
+                    player.toggleMute();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_share,
+                context.getString(R.string.share),
+                null,
+                () -> {
+                    binding.share.performClick();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_language,
+                context.getString(R.string.open_in_browser),
+                null,
+                () -> {
+                    onOpenInBrowserClicked();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        isSomePopupMenuVisible = true;
+        com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.show(
+                uiCtx,
+                sheetItems,
+                () -> {
+                    isSomePopupMenuVisible = false;
+                    showControlsThenHide();
+                    return kotlin.Unit.INSTANCE;
                 });
-        showControls(DEFAULT_CONTROLS_DURATION);
     }
 
     private void onPlayWithKodiClicked() {

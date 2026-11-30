@@ -19,6 +19,7 @@ plugins {
 }
 
 val gitWorkingBranch = providers.exec {
+    isIgnoreExitValue = true
     commandLine("git", "rev-parse", "--abbrev-ref", "HEAD")
 }.standardOutput.asText.map { it.trim() }
 val defaultBranches = listOf("master", "dev")
@@ -40,8 +41,8 @@ configure<ApplicationExtension> {
     namespace = NEWPIPE_APPLICATION_ID_OLD
 
     defaultConfig {
-        applicationId = NEWPIPE_APPLICATION_ID_OLD
-        resValue("string", "app_name", "NewPipe")
+        applicationId = TETHERPIPE_APPLICATION_ID
+        resValue("string", "app_name", "TetherPlay")
         minSdk {
             version = release(NEWPIPE_VERSION_SDK_MIN)
         }
@@ -57,6 +58,18 @@ configure<ApplicationExtension> {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystoreFile = file(System.getenv("TETHERPIPE_KEYSTORE") ?: "tetherpipe-release.jks")
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = System.getenv("TETHERPIPE_STORE_PASSWORD") ?: "tetherpipe_release"
+                keyAlias = System.getenv("TETHERPIPE_KEY_ALIAS") ?: "tetherpipe"
+                keyPassword = System.getenv("TETHERPIPE_KEY_PASSWORD") ?: "tetherpipe_release"
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true
@@ -64,20 +77,21 @@ configure<ApplicationExtension> {
             // suffix the app id and the app name with git branch name
             if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
                 applicationIdSuffix = ".debug"
-                resValue("string", "app_name", "NewPipe Debug")
+                resValue("string", "app_name", "TetherPlay Debug")
             } else {
                 applicationIdSuffix = ".debug.$normalizedWorkingBranch"
-                resValue("string", "app_name", "NewPipe $workingBranch")
+                resValue("string", "app_name", "TetherPlay $workingBranch")
             }
         }
 
         release {
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
-                resValue("string", "app_name", "NewPipe $suffix")
+                resValue("string", "app_name", "TetherPlay $suffix")
             }
-            isMinifyEnabled = true
-            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

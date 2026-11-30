@@ -287,14 +287,18 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
 
     private Function<Object, Object> mapOnSubscribe(final SubscriptionEntity subscription) {
         return (@NonNull final Object o) -> {
-            subscriptionManager.insertSubscription(subscription);
+            com.rpooi3.tetherpipe.subscriptions.YouTubeSubscriptionSyncManager
+                    .subscribeBlocking(requireContext(), currentInfo);
             return o;
         };
     }
 
     private Function<Object, Object> mapOnUnsubscribe(final SubscriptionEntity subscription) {
         return (@NonNull final Object o) -> {
-            subscriptionManager.deleteSubscription(subscription);
+            final String targetUrl = subscription.getUrl() != null
+                    ? subscription.getUrl() : currentInfo.getUrl();
+            com.rpooi3.tetherpipe.subscriptions.YouTubeSubscriptionSyncManager
+                    .unsubscribeBlocking(requireContext(), targetUrl);
             return o;
         };
     }
@@ -326,9 +330,26 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
             }
         };
 
-        final Consumer<Throwable> onError = (@NonNull Throwable throwable) ->
+        final Consumer<Throwable> onError = (@NonNull Throwable throwable) -> {
+            if (throwable instanceof com.rpooi3.tetherpipe.subscriptions
+                    .YouTubeSubscriptionSyncManager.SignInRequiredException) {
+                com.google.android.material.snackbar.Snackbar.make(
+                        binding.getRoot(),
+                        R.string.youtube_sign_in_required_subscribe,
+                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                        .setAction(R.string.youtube_sign_in_button, v ->
+                                startActivity(com.rpooi3.tetherpipe.auth.YouTubeLoginActivity
+                                        .createIntent(requireContext(), false, false)))
+                        .show();
+                // Re-attach click listener since onError terminates Rx stream
+                if (currentInfo != null) {
+                    monitorSubscription(currentInfo);
+                }
+            } else {
                 showSnackBarError(new ErrorInfo(throwable, UserAction.SUBSCRIPTION_CHANGE,
                         "Changing subscription for " + currentInfo.getUrl(), currentInfo));
+            }
+        };
 
         /* Emit clicks from main thread unto io thread */
         return RxView.clicks(binding.channelSubscribeButton)
@@ -336,6 +357,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 .observeOn(Schedulers.io())
                 .debounce(BUTTON_DEBOUNCE_INTERVAL, TimeUnit.MILLISECONDS) // Ignore rapid clicks
                 .map(action)
+                .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(onNext, onError);
     }
 
@@ -381,30 +403,35 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                     + "isSubscribed = [" + isSubscribed + "]");
         }
 
-        final boolean isButtonVisible = binding.channelSubscribeButton.getVisibility()
-                == View.VISIBLE;
-        final int backgroundDuration = isButtonVisible ? 300 : 0;
-        final int textDuration = isButtonVisible ? 200 : 0;
+        final int subscribedBg = ThemeHelper.resolveColorFromAttr(
+                activity, com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        final int subscribedText = ThemeHelper.resolveColorFromAttr(
+                activity, com.google.android.material.R.attr.colorOnSurface);
+        final int subscribedStroke = ThemeHelper.resolveColorFromAttr(
+                activity, com.google.android.material.R.attr.colorOutlineVariant);
 
-        final int subscribedBackground = ContextCompat
-                .getColor(activity, R.color.subscribed_background_color);
-        final int subscribedText = ContextCompat.getColor(activity, R.color.subscribed_text_color);
-        final int subscribeBackground = ColorUtils.blendARGB(ThemeHelper
-                .resolveColorFromAttr(activity, R.attr.colorPrimary), subscribedBackground, 0.35f);
-        final int subscribeText = ContextCompat.getColor(activity, R.color.subscribe_text_color);
+        final int subscribeBg = ThemeHelper.resolveColorFromAttr(
+                activity, com.google.android.material.R.attr.colorPrimary);
+        final int subscribeText = ThemeHelper.resolveColorFromAttr(
+                activity, com.google.android.material.R.attr.colorOnPrimary);
+
+        final int strokePx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 1f, getResources().getDisplayMetrics());
 
         if (isSubscribed) {
             binding.channelSubscribeButton.setText(R.string.subscribed_button_title);
-            animateBackgroundColor(binding.channelSubscribeButton, backgroundDuration,
-                    subscribeBackground, subscribedBackground);
-            animateTextColor(binding.channelSubscribeButton, textDuration, subscribeText,
-                    subscribedText);
+            binding.channelSubscribeButton.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(subscribedBg));
+            binding.channelSubscribeButton.setTextColor(subscribedText);
+            binding.channelSubscribeButton.setStrokeColor(
+                    android.content.res.ColorStateList.valueOf(subscribedStroke));
+            binding.channelSubscribeButton.setStrokeWidth(strokePx);
         } else {
             binding.channelSubscribeButton.setText(R.string.subscribe_button_title);
-            animateBackgroundColor(binding.channelSubscribeButton, backgroundDuration,
-                    subscribedBackground, subscribeBackground);
-            animateTextColor(binding.channelSubscribeButton, textDuration, subscribedText,
-                    subscribeText);
+            binding.channelSubscribeButton.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(subscribeBg));
+            binding.channelSubscribeButton.setTextColor(subscribeText);
+            binding.channelSubscribeButton.setStrokeWidth(0);
         }
 
         animate(binding.channelSubscribeButton, true, 100, AnimationType.LIGHT_SCALE_AND_ALPHA);
@@ -452,7 +479,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private void showNotifySnackbar() {
         Snackbar.make(binding.getRoot(), R.string.you_successfully_subscribed, Snackbar.LENGTH_LONG)
                 .setAction(R.string.get_notified, v -> setNotify(true))
-                .setActionTextColor(Color.YELLOW)
                 .show();
     }
 
@@ -593,8 +619,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         if (ImageStrategy.shouldLoadImages() && !result.getBanners().isEmpty()) {
             CoilHelper.INSTANCE.loadBanner(binding.channelBannerImage, result.getBanners());
         } else {
-            // do not waste space for the banner, if the user disabled images or there is not one
-            binding.channelBannerImage.setImageDrawable(null);
+            binding.channelBannerImage.setImageResource(R.drawable.placeholder_channel_banner);
         }
 
         CoilHelper.INSTANCE.loadAvatar(binding.channelAvatarView, result.getAvatars());
@@ -648,7 +673,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         }
 
         binding.errorContentNotSupported.setVisibility(View.VISIBLE);
-        binding.channelKaomoji.setText("(︶︹︺)");
-        binding.channelKaomoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 45f);
+        binding.channelKaomoji.setText(R.string.no_videos);
+        binding.channelKaomoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
     }
 }

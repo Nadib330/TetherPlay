@@ -64,6 +64,13 @@ public final class PopupPlayerUi extends VideoPlayerUi {
     //////////////////////////////////////////////////////////////////////////*/
 
     private PlayerPopupCloseOverlayBinding closeOverlayBinding;
+    private View liTubeMiniChromeRoot;
+    private View liTubeMiniControlsLayer;
+    private android.widget.ImageButton liTubeMiniPlayPauseBtn;
+    private android.widget.ImageButton liTubeMiniPrevBtn;
+    private android.widget.ImageButton liTubeMiniNextBtn;
+    private View liTubeMiniPlayContainer;
+    private android.widget.ProgressBar liTubeMiniLoadingSpinner;
 
     private boolean isPopupClosing = false;
 
@@ -127,11 +134,139 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         binding.loadingPanel.setMinimumWidth(popupLayoutParams.width);
         binding.loadingPanel.setMinimumHeight(popupLayoutParams.height);
 
+        applyLiTubeMiniPlayerFrameAndChrome();
+
         windowManager.addView(binding.getRoot(), popupLayoutParams);
         setupVideoSurfaceIfNeeded(); // now there is a parent, we can setup video surface
 
         // Popup doesn't have aspectRatio selector, using FIT automatically
         setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+    }
+
+    private void applyLiTubeMiniPlayerFrameAndChrome() {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final float radiusPx = com.rpooi3.tetherpipe.player.MiniPlayerLayout.CORNER_DP * density;
+        final View root = binding.getRoot();
+        root.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(final View view, final android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+        root.setClipToOutline(true);
+
+        if (liTubeMiniChromeRoot == null && root instanceof ViewGroup) {
+            liTubeMiniChromeRoot = LayoutInflater.from(context).inflate(
+                    R.layout.view_litube_mini_chrome, (ViewGroup) root, false);
+            ((ViewGroup) root).addView(liTubeMiniChromeRoot, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            liTubeMiniControlsLayer =
+                    liTubeMiniChromeRoot.findViewById(R.id.litube_mini_controls_layer);
+            liTubeMiniPlayPauseBtn =
+                    liTubeMiniChromeRoot.findViewById(R.id.litube_mini_play_pause_btn);
+            liTubeMiniPrevBtn =
+                    liTubeMiniChromeRoot.findViewById(R.id.litube_mini_prev_btn);
+            liTubeMiniNextBtn =
+                    liTubeMiniChromeRoot.findViewById(R.id.litube_mini_next_btn);
+            liTubeMiniPlayContainer =
+                    liTubeMiniChromeRoot.findViewById(R.id.litube_mini_play_container);
+            liTubeMiniLoadingSpinner =
+                    liTubeMiniChromeRoot.findViewById(R.id.litube_mini_loading_spinner);
+
+            liTubeMiniChromeRoot.findViewById(R.id.litube_mini_queue_btn).setOnClickListener(v -> {
+                org.schabi.newpipe.util.NavigationHelper.openPlayQueue(context);
+                hideControls(0, 0);
+            });
+            liTubeMiniChromeRoot.findViewById(R.id.litube_mini_close_btn).setOnClickListener(v ->
+                    closePopup());
+            liTubeMiniChromeRoot.findViewById(R.id.litube_mini_restore_btn).setOnClickListener(v ->
+                    binding.fullScreenButton.performClick());
+            liTubeMiniPrevBtn.setOnClickListener(v -> {
+                player.playPrevious();
+                syncLiTubePopupChromeState();
+            });
+            liTubeMiniNextBtn.setOnClickListener(v -> {
+                player.playNext();
+                syncLiTubePopupChromeState();
+            });
+            liTubeMiniPlayPauseBtn.setOnClickListener(v -> {
+                player.playPause();
+                syncLiTubePopupChromeState();
+            });
+        }
+        updateLiTubePopupControlGap();
+        syncLiTubePopupChromeState();
+    }
+
+    private void updateLiTubePopupControlGap() {
+        if (liTubeMiniPlayContainer == null || popupLayoutParams == null) {
+            return;
+        }
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int widthDp = Math.round(popupLayoutParams.width / density);
+        final int screenWidthDp = context.getResources().getConfiguration().screenWidthDp;
+        final int gapPx = Math.round(
+                com.rpooi3.tetherpipe.player.MiniPlayerLayout.controlGap(widthDp, screenWidthDp)
+                        * density);
+        final ViewGroup.LayoutParams rawLp = liTubeMiniPlayContainer.getLayoutParams();
+        if (rawLp instanceof ViewGroup.MarginLayoutParams) {
+            final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawLp;
+            if (lp.getMarginStart() != gapPx || lp.getMarginEnd() != gapPx) {
+                lp.setMarginStart(gapPx);
+                lp.setMarginEnd(gapPx);
+                liTubeMiniPlayContainer.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private void syncLiTubePopupChromeState() {
+        if (liTubeMiniPlayPauseBtn == null || liTubeMiniLoadingSpinner == null) {
+            return;
+        }
+        final boolean isLoading = player.isLoading();
+        final boolean isPlaying = player.isPlaying();
+        final boolean isEnded = player.getExoPlayer() != null
+                && player.getExoPlayer().getPlaybackState()
+                == com.google.android.exoplayer2.Player.STATE_ENDED;
+        if (isLoading) {
+            liTubeMiniPlayPauseBtn.setVisibility(View.INVISIBLE);
+            liTubeMiniLoadingSpinner.setVisibility(View.VISIBLE);
+        } else {
+            liTubeMiniLoadingSpinner.setVisibility(View.GONE);
+            liTubeMiniPlayPauseBtn.setVisibility(View.VISIBLE);
+            liTubeMiniPlayPauseBtn.setImageResource(isEnded
+                    ? R.drawable.ic_litube_replay
+                    : (isPlaying ? R.drawable.ic_litube_player_pause
+                    : R.drawable.ic_litube_player_play));
+        }
+        final var queue = player.getPlayQueue();
+        final boolean hasPrev = queue != null && queue.getIndex() > 0;
+        final boolean hasNext = queue != null && queue.getIndex() < queue.size() - 1;
+        if (liTubeMiniPrevBtn != null) {
+            liTubeMiniPrevBtn.setEnabled(hasPrev);
+            liTubeMiniPrevBtn.setAlpha(hasPrev ? 0.92f : 0.35f);
+        }
+        if (liTubeMiniNextBtn != null) {
+            liTubeMiniNextBtn.setEnabled(hasNext);
+            liTubeMiniNextBtn.setAlpha(hasNext ? 0.92f : 0.35f);
+        }
+    }
+
+    public void snapPopupToEdge() {
+        if (anyPopupViewIsNull()) {
+            return;
+        }
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int screenWidthDp = context.getResources().getConfiguration().screenWidthDp;
+        final float edgeMarginPx =
+                com.rpooi3.tetherpipe.player.MiniPlayerLayout.outerMarginDp(screenWidthDp)
+                        * density;
+        final int targetX = Math.round(com.rpooi3.tetherpipe.player.MiniPlayerLayout.snapX(
+                popupLayoutParams.x, popupLayoutParams.width, screenWidth, edgeMarginPx));
+        popupLayoutParams.x = targetX;
+        checkPopupPositionBounds();
+        windowManager.updateViewLayout(binding.getRoot(), popupLayoutParams);
     }
 
     @SuppressLint("RtlHardcoded")
@@ -162,30 +297,39 @@ public final class PopupPlayerUi extends VideoPlayerUi {
 
     @Override
     protected void setupElementsVisibility() {
-        binding.fullScreenButton.setVisibility(View.VISIBLE);
-        binding.screenRotationButton.setVisibility(View.GONE);
-        binding.resizeTextView.setVisibility(View.GONE);
-        binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.GONE);
-        binding.queueButton.setVisibility(View.GONE);
-        binding.segmentsButton.setVisibility(View.GONE);
-        binding.moreOptionsButton.setVisibility(View.GONE);
-        binding.topControls.setOrientation(LinearLayout.HORIZONTAL);
-        binding.primaryControls.getLayoutParams().width = WRAP_CONTENT;
-        binding.secondaryControls.setAlpha(1.0f);
-        binding.secondaryControls.setVisibility(View.VISIBLE);
-        binding.secondaryControls.setTranslationY(0);
-        binding.share.setVisibility(View.GONE);
-        binding.playWithKodi.setVisibility(View.GONE);
-        binding.openInBrowser.setVisibility(View.GONE);
-        binding.switchMute.setVisibility(View.GONE);
-        binding.playerCloseButton.setVisibility(View.GONE);
-        binding.topControls.bringToFront();
-        binding.topControls.setClickable(false);
-        binding.topControls.setFocusable(false);
-        binding.bottomControls.bringToFront();
-        // Workaround that UI elements are pushed off screen
-        binding.audioTrackTextView.setMaxWidth(DeviceUtils.dpToPx(48, context));
+        // Use LiTube's shared MiniPlayerChrome overlay instead of legacy popup controls
+        binding.topControls.setVisibility(View.GONE);
+        binding.bottomControls.setVisibility(View.GONE);
+        binding.centerTransportControls.setVisibility(View.GONE);
+        binding.playerTopShadow.setVisibility(View.GONE);
+        binding.playerBottomShadow.setVisibility(View.GONE);
+        binding.playbackControlsShadow.setVisibility(View.GONE);
         super.setupElementsVisibility();
+    }
+
+    @Override
+    public void showControls(final long duration) {
+        super.showControls(duration);
+        binding.topControls.setVisibility(View.GONE);
+        binding.bottomControls.setVisibility(View.GONE);
+        binding.centerTransportControls.setVisibility(View.GONE);
+        if (liTubeMiniControlsLayer != null) {
+            syncLiTubePopupChromeState();
+            liTubeMiniControlsLayer.setVisibility(View.VISIBLE);
+            liTubeMiniControlsLayer.animate().alpha(1f).setDuration(150).start();
+        }
+    }
+
+    @Override
+    public void hideControls(final long duration, final long delay) {
+        super.hideControls(duration, delay);
+        if (liTubeMiniControlsLayer != null) {
+            liTubeMiniControlsLayer.animate()
+                    .alpha(0f)
+                    .setDuration(140)
+                    .withEndAction(() -> liTubeMiniControlsLayer.setVisibility(View.GONE))
+                    .start();
+        }
     }
 
     @Override
@@ -301,17 +445,19 @@ public final class PopupPlayerUi extends VideoPlayerUi {
             return;
         }
 
-        final float minimumWidth = context.getResources().getDimension(R.dimen.popup_minimum_width);
-        final int actualWidth = MathUtils.clamp(width, (int) minimumWidth, screenWidth);
-        final int actualHeight = (int) getMinimumVideoHeight(width);
-        if (DEBUG) {
-            Log.d(TAG, "updatePopupSize() updated values:"
-                    + "  width = [" + actualWidth + "], height = [" + actualHeight + "]");
-        }
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int screenWidthDp = context.getResources().getConfiguration().screenWidthDp;
+        final int clampedWidthDp = com.rpooi3.tetherpipe.player.MiniPlayerLayout
+                .clampWidthDp(screenWidthDp, Math.round(width / density));
+        final int actualWidth = Math.round(clampedWidthDp * density);
+        final int actualHeight = Math.round(
+                com.rpooi3.tetherpipe.player.MiniPlayerLayout.computeHeightDp(clampedWidthDp)
+                        * density);
 
         popupLayoutParams.width = actualWidth;
         popupLayoutParams.height = actualHeight;
         binding.surfaceView.setHeights(popupLayoutParams.height, popupLayoutParams.height);
+        updateLiTubePopupControlGap();
         windowManager.updateViewLayout(binding.getRoot(), popupLayoutParams);
     }
 
@@ -419,18 +565,21 @@ public final class PopupPlayerUi extends VideoPlayerUi {
     public void onPlaying() {
         super.onPlaying();
         changePopupWindowFlags(ONGOING_PLAYBACK_WINDOW_FLAGS);
+        syncLiTubePopupChromeState();
     }
 
     @Override
     public void onPaused() {
         super.onPaused();
         changePopupWindowFlags(IDLE_WINDOW_FLAGS);
+        syncLiTubePopupChromeState();
     }
 
     @Override
     public void onCompleted() {
         super.onCompleted();
         changePopupWindowFlags(IDLE_WINDOW_FLAGS);
+        syncLiTubePopupChromeState();
     }
 
     @Override

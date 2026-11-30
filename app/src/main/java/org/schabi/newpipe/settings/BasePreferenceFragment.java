@@ -38,7 +38,21 @@ public abstract class BasePreferenceFragment extends PreferenceFragmentCompat {
                               @Nullable final Bundle savedInstanceState) {
         super.onViewCreated(rootView, savedInstanceState);
         setDivider(null);
+        setDividerHeight(0);
+        final androidx.recyclerview.widget.RecyclerView list = getListView();
+        if (list != null) {
+            list.setClipToPadding(false);
+            final int bottomPad = (int) (24 * getResources().getDisplayMetrics().density);
+            list.setPadding(0, (int) (6 * getResources().getDisplayMetrics().density), 0, bottomPad);
+        }
         ThemeHelper.setTitleToAppCompatActivity(getActivity(), getPreferenceScreen().getTitle());
+    }
+
+    @NonNull
+    @Override
+    protected androidx.recyclerview.widget.RecyclerView.Adapter<?> onCreateAdapter(
+            @NonNull final androidx.preference.PreferenceScreen preferenceScreen) {
+        return new com.rpooi3.tetherpipe.settings.M3ExpressivePreferenceAdapter(preferenceScreen);
     }
 
     @Override

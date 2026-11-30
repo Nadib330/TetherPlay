@@ -66,17 +66,29 @@
         <item name="tint">?attr/actionColor</item>
     </style>
 
-    <style name="DarkPopupMenu" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
-
-    <style name="ToolbarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
-        <item name="popupTheme">@style/ToolbarPopupTheme</item>
-        <item name="android:textColorPrimary">?attr/actionColor</item>
-        <item name="android:textColorSecondary">?attr/actionColor</item>
-        <item name="tint">?attr/actionColor</item>
-        <item name="iconTint">?attr/actionColor</item>
+    <style name="DarkPopupMenu" parent="ThemeOverlay.Material3.Dark">
+        <item name="popupMenuStyle">@style/Widget.TetherPipe.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.TetherPipe.PopupMenu</item>
+        <item name="android:popupBackground">@drawable/bg_m3_popup_menu</item>
     </style>
-    <style name="ToolbarPopupTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
-        <item name="tint">@color/contrastColor</item>
+
+    <style name="ToolbarTheme" parent="ThemeOverlay.Material3.Toolbar.Surface">
+        <item name="popupTheme">@style/ToolbarPopupTheme</item>
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="colorControlNormal">?attr/colorOnSurface</item>
+        <item name="iconTint">?attr/colorOnSurface</item>
+        <item name="homeAsUpIndicator">@drawable/ic_nav_back_custom</item>
+        <item name="android:homeAsUpIndicator">@drawable/ic_nav_back_custom</item>
+    </style>
+    <style name="ToolbarPopupTheme" parent="">
+        <item name="tint">?attr/colorOnSurface</item>
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="popupMenuStyle">@style/Widget.TetherPipe.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.TetherPipe.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.TetherPipe.PopupMenu.Overflow</item>
+        <item name="android:popupBackground">@drawable/bg_m3_popup_menu</item>
     </style>
     <style name="ContrastToolbarTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
         <item name="popupTheme">@style/ToolbarPopupTheme</item>

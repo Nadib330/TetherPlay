@@ -89,14 +89,13 @@ public class SelectKioskFragment extends DialogFragment {
         private final List<Entry> kioskList = new Vector<>();
 
         SelectKioskAdapter() throws Exception {
-            for (final StreamingService service : NewPipe.getServices()) {
-                for (final String kioskId : service.getKioskList().getAvailableKiosks()) {
-                    final String name = String.format(getString(R.string.service_kiosk_string),
-                            service.getServiceInfo().getName(),
-                            KioskTranslator.getTranslatedKioskName(kioskId, getContext()));
-                    kioskList.add(new Entry(ServiceHelper.getIcon(service.getServiceId()),
-                            service.getServiceId(), kioskId, name));
-                }
+            final StreamingService service = ServiceHelper.getSelectedService(requireContext());
+            for (final String kioskId : service.getKioskList().getAvailableKiosks()) {
+                final String name = String.format(getString(R.string.service_kiosk_string),
+                        service.getServiceInfo().getName(),
+                        KioskTranslator.getTranslatedKioskName(kioskId, getContext()));
+                kioskList.add(new Entry(ServiceHelper.getIcon(service.getServiceId()),
+                        service.getServiceId(), kioskId, name));
             }
         }
 

@@ -1,135 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
 
     <!-- Opening Theme -->
-    <style name="Base.V21.OpeningTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="Base.V21.OpeningTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@android:color/transparent</item>
         <item name="colorPrimaryDark">@android:color/transparent</item>
         <item name="colorAccent">@android:color/transparent</item>
-
         <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
     <style name="Base.OpeningTheme" parent="Base.V21.OpeningTheme">
-        <item name="android:navigationBarColor">@color/light_youtube_primary_color</item>
+        <item name="android:navigationBarColor">@color/ic_launcher_background</item>
+        <item name="android:statusBarColor">@color/ic_launcher_background</item>
     </style>
     <style name="OpeningTheme" parent="Base.OpeningTheme" />
 
-    <!-- Base Theme -->
-    <style name="Base.V21" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="actionColor">@color/white</item>
-        <item name="floatingActionButtonStyle">@style/FloatingActionButtonTheme</item>
-        <item name="toolbarSearchColor">@color/white</item>
-        <item name="colorControlActivated">?attr/colorPrimary</item>
+    <!-- Shape Overlays for Material 3 -->
+    <style name="ShapeAppearance.TetherPipe.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
     </style>
-    <style name="Base" parent="Base.V21"/>
 
-    <!-- Light Theme -->
+    <style name="ShapeAppearance.TetherPipe.Squircle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+
+    <style name="ShapeAppearance.TetherPipe.Thumbnail" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+
+    <style name="ShapeAppearance.TetherPipe.ThumbnailSmall" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="ShapeAppearance.TetherPipe.BottomSheet" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <!-- M3 Bottom Sheet Theme Overlay -->
+    <style name="ThemeOverlay.TetherPipe.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.TetherPipe.BottomSheet</item>
+    </style>
+
+    <style name="Widget.TetherPipe.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.TetherPipe.BottomSheet</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+    </style>
+
+    <!-- M3 Dialog Theme Overlay -->
+    <style name="ThemeOverlay.TetherPipe.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
+        <item name="android:windowBackground">@drawable/bg_m3_dialog_rounded</item>
+        <item name="colorSurface">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:colorBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- M3 Theme-Adaptive Rounded Popup Menus & Dropdowns -->
+    <style name="Widget.TetherPipe.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_m3_popup_menu</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+
+    <style name="Widget.TetherPipe.PopupMenu.Overflow" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/bg_m3_popup_menu</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+
+    <style name="Widget.TetherPipe.ListPopupWindow" parent="Widget.Material3.PopupMenu.ListPopupWindow">
+        <item name="android:popupBackground">@drawable/bg_m3_popup_menu</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+
+    <!-- Base Theme (Material 3) -->
+    <style name="Base.V21" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="actionColor">?attr/colorOnSurface</item>
+        <item name="floatingActionButtonStyle">@style/FloatingActionButtonTheme</item>
+        <item name="toolbarSearchColor">?attr/colorOnSurface</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="homeAsUpIndicator">@drawable/ic_nav_back_custom</item>
+        <item name="android:homeAsUpIndicator">@drawable/ic_nav_back_custom</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.TetherPipe.AlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.TetherPipe.AlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.TetherPipe.BottomSheetDialog</item>
+        <item name="popupMenuStyle">@style/Widget.TetherPipe.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.TetherPipe.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.TetherPipe.PopupMenu.Overflow</item>
+        <item name="listPopupWindowStyle">@style/Widget.TetherPipe.ListPopupWindow</item>
+        <item name="android:listPopupWindowStyle">@style/Widget.TetherPipe.ListPopupWindow</item>
+        <item name="switchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+    </style>
+    <style name="Base" parent="Base.V21" />
+
+    <!-- Light Theme — Dynamic YouTube-Inspired Red M3 -->
     <style name="Base.V21.LightTheme" parent="Base">
-        <item name="colorPrimary">@color/light_youtube_primary_color</item>
-        <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
-        <item name="colorAccent">@color/light_youtube_accent_color</item>
-        <item name="android:windowBackground">@color/light_background_color</item>
-        <item name="windowBackground">@color/light_background_color</item>
+        <item name="colorPrimary">@color/m3_yt_light_primary</item>
+        <item name="colorOnPrimary">@color/m3_yt_light_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_yt_light_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_yt_light_on_primary_container</item>
 
-        <item name="separator_color">@color/light_separator_color</item>
-        <item name="contrast_background_color">@color/light_contrast_background_color</item>
+        <item name="colorSecondary">@color/m3_yt_light_secondary</item>
+        <item name="colorOnSecondary">@color/m3_yt_light_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_yt_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_yt_light_on_secondary_container</item>
+
+        <item name="colorTertiary">@color/m3_yt_light_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_yt_light_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_yt_light_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_yt_light_on_tertiary_container</item>
+
+        <item name="colorSurface">@color/m3_yt_light_surface</item>
+        <item name="colorSurfaceDim">@color/m3_yt_light_surface_dim</item>
+        <item name="colorSurfaceBright">@color/m3_yt_light_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/m3_yt_light_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/m3_yt_light_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/m3_yt_light_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_yt_light_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/m3_yt_light_surface_container_highest</item>
+
+        <item name="colorOnSurface">@color/m3_yt_light_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/m3_yt_light_on_surface_variant</item>
+        <item name="colorOutline">@color/m3_yt_light_outline</item>
+        <item name="colorOutlineVariant">@color/m3_yt_light_outline_variant</item>
+
+        <item name="colorPrimaryDark">@color/m3_yt_light_surface</item>
+        <item name="colorAccent">@color/m3_yt_light_primary</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="windowBackground">?attr/colorSurface</item>
+        <item name="android:colorBackground">?attr/colorSurface</item>
+
+        <item name="separator_color">@color/m3_yt_light_outline_variant</item>
+        <item name="contrast_background_color">@color/m3_yt_light_surface_container_high</item>
         <item name="checked_selector">@drawable/selector_checked_light</item>
         <item name="focused_selector">@drawable/selector_focused_light</item>
         <item name="toolbar_shadow">@drawable/toolbar_shadow_light</item>
         <item name="selector">@drawable/selector_light</item>
         <item name="colorControlHighlight">@color/light_ripple_color</item>
         <item name="progress_horizontal_drawable">@drawable/progress_youtube_horizontal_light</item>
-        <item name="card_item_background_color">@color/light_card_item_background_color</item>
-        <item name="card_item_contrast_color">@color/light_card_item_contrast_color</item>
-        <item name="border_color">@color/light_border_color</item>
+        <item name="card_item_background_color">@color/m3_yt_light_surface_container_low</item>
+        <item name="card_item_contrast_color">@color/m3_yt_light_surface_container_high</item>
+        <item name="border_color">@color/m3_yt_light_outline_variant</item>
         <item name="dashed_border">@drawable/dashed_border_light</item>
     </style>
     <style name="Base.LightTheme" parent="Base.V21.LightTheme" />
-    <style name="LightTheme" parent="Base.LightTheme"/>
+    <style name="LightTheme" parent="Base.LightTheme" />
 
-    <!-- Dark Theme -->
+    <!-- Dark Theme — Dynamic YouTube-Inspired Red M3 -->
     <style name="Base.V21.DarkTheme" parent="Base">
-        <item name="colorPrimary">@color/dark_youtube_primary_color</item>
-        <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
-        <item name="colorAccent">@color/dark_youtube_accent_color</item>
-        <item name="android:windowBackground">@color/dark_background_color</item>
-        <item name="windowBackground">@color/dark_background_color</item>
+        <item name="colorPrimary">@color/m3_yt_dark_primary</item>
+        <item name="colorOnPrimary">@color/m3_yt_dark_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_yt_dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_yt_dark_on_primary_container</item>
 
-        <item name="separator_color">@color/dark_separator_color</item>
-        <item name="contrast_background_color">@color/dark_contrast_background_color</item>
+        <item name="colorSecondary">@color/m3_yt_dark_secondary</item>
+        <item name="colorOnSecondary">@color/m3_yt_dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_yt_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_yt_dark_on_secondary_container</item>
+
+        <item name="colorTertiary">@color/m3_yt_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_yt_dark_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_yt_dark_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_yt_dark_on_tertiary_container</item>
+
+        <item name="colorSurface">@color/m3_yt_dark_surface</item>
+        <item name="colorSurfaceDim">@color/m3_yt_dark_surface_dim</item>
+        <item name="colorSurfaceBright">@color/m3_yt_dark_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/m3_yt_dark_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/m3_yt_dark_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/m3_yt_dark_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_yt_dark_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/m3_yt_dark_surface_container_highest</item>
+
+        <item name="colorOnSurface">@color/m3_yt_dark_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/m3_yt_dark_on_surface_variant</item>
+        <item name="colorOutline">@color/m3_yt_dark_outline</item>
+        <item name="colorOutlineVariant">@color/m3_yt_dark_outline_variant</item>
+
+        <item name="colorPrimaryDark">@color/m3_yt_dark_surface</item>
+        <item name="colorAccent">@color/m3_yt_dark_primary</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="windowBackground">?attr/colorSurface</item>
+        <item name="android:colorBackground">?attr/colorSurface</item>
+
+        <item name="separator_color">@color/m3_yt_dark_outline_variant</item>
+        <item name="contrast_background_color">@color/m3_yt_dark_surface_container_high</item>
         <item name="checked_selector">@drawable/selector_checked_dark</item>
         <item name="focused_selector">@drawable/selector_focused_dark</item>
         <item name="toolbar_shadow">@drawable/toolbar_shadow_dark</item>
         <item name="selector">@drawable/selector_dark</item>
         <item name="colorControlHighlight">@color/dark_ripple_color</item>
         <item name="progress_horizontal_drawable">@drawable/progress_youtube_horizontal_dark</item>
-        <item name="card_item_background_color">@color/dark_card_item_background_color</item>
-        <item name="card_item_contrast_color">@color/dark_card_item_contrast_color</item>
-        <item name="border_color">@color/dark_border_color</item>
+        <item name="card_item_background_color">@color/m3_yt_dark_surface_container_low</item>
+        <item name="card_item_contrast_color">@color/m3_yt_dark_surface_container_high</item>
+        <item name="border_color">@color/m3_yt_dark_outline_variant</item>
         <item name="dashed_border">@drawable/dashed_border_dark</item>
     </style>
     <style name="Base.DarkTheme" parent="Base.V21.DarkTheme" />
-    <style name="DarkTheme" parent="Base.DarkTheme"/>
+    <style name="DarkTheme" parent="Base.DarkTheme" />
 
-    <!-- Black Theme -->
+    <!-- Black AMOLED Theme — Dynamic YouTube-Inspired Red M3 -->
     <style name="Base.V21.BlackTheme" parent="DarkTheme">
-        <item name="android:windowBackground">@color/black_background_color</item>
-        <item name="windowBackground">@color/black_background_color</item>
+        <item name="colorSurface">@color/m3_yt_black_surface</item>
+        <item name="colorSurfaceDim">@color/m3_yt_black_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/m3_yt_black_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/m3_yt_black_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/m3_yt_black_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_yt_black_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/m3_yt_black_surface_container_highest</item>
+
+        <item name="colorPrimaryDark">@color/m3_yt_black_surface</item>
+        <item name="android:statusBarColor">@color/m3_yt_black_surface</item>
+        <item name="android:windowBackground">@color/m3_yt_black_surface</item>
+        <item name="windowBackground">@color/m3_yt_black_surface</item>
+        <item name="android:colorBackground">@color/m3_yt_black_surface</item>
 
         <item name="separator_color">@color/black_separator_color</item>
-        <item name="contrast_background_color">@color/black_contrast_background_color</item>
-
-        <item name="card_item_background_color">@color/black_card_item_background_color</item>
-        <item name="card_item_contrast_color">@color/black_card_item_contrast_color</item>
+        <item name="contrast_background_color">@color/m3_yt_black_surface_container_high</item>
+        <item name="card_item_background_color">@color/m3_yt_black_surface_container_low</item>
+        <item name="card_item_contrast_color">@color/m3_yt_black_surface_container_high</item>
         <item name="border_color">@color/black_border_color</item>
         <item name="dashed_border">@drawable/dashed_border_black</item>
     </style>
     <style name="Base.BlackTheme" parent="Base.V21.BlackTheme" />
-    <style name="BlackTheme" parent="Base.BlackTheme"/>
+    <style name="BlackTheme" parent="Base.BlackTheme" />
 
-    <!-- Dialogs -->
-    <style name="LightDialogTheme" parent="Theme.AppCompat.DayNight.Dialog">
-        <item name="colorPrimary">@color/light_youtube_primary_color</item>
-        <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
-        <item name="colorAccent">@color/light_youtube_accent_color</item>
-        <item name="android:windowBackground">@color/light_dialog_background_color</item>
-        <item name="windowBackground">@color/light_dialog_background_color</item>
+    <!-- Material 3 Dialogs -->
+    <style name="LightDialogTheme" parent="ThemeOverlay.Material3.Dialog">
+        <item name="colorPrimary">@color/m3_yt_light_primary</item>
+        <item name="colorPrimaryDark">@color/m3_yt_light_surface</item>
+        <item name="colorAccent">@color/m3_yt_light_primary</item>
+        <item name="android:windowBackground">@color/m3_yt_light_surface_container_high</item>
+        <item name="windowBackground">@color/m3_yt_light_surface_container_high</item>
     </style>
 
-    <style name="DarkDialogTheme" parent="Theme.AppCompat.DayNight.Dialog">
-        <item name="colorPrimary">@color/dark_youtube_primary_color</item>
-        <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
-        <item name="colorAccent">@color/dark_youtube_accent_color</item>
-        <item name="android:windowBackground">@color/dark_dialog_background_color</item>
-        <item name="windowBackground">@color/dark_dialog_background_color</item>
+    <style name="DarkDialogTheme" parent="ThemeOverlay.Material3.Dialog">
+        <item name="colorPrimary">@color/m3_yt_dark_primary</item>
+        <item name="colorPrimaryDark">@color/m3_yt_dark_surface</item>
+        <item name="colorAccent">@color/m3_yt_dark_primary</item>
+        <item name="android:windowBackground">@color/m3_yt_dark_surface_container_high</item>
+        <item name="windowBackground">@color/m3_yt_dark_surface_container_high</item>
     </style>
 
-    <style name="LightDialogMinWidthTheme" parent="Theme.AppCompat.DayNight.Dialog.MinWidth">
-        <item name="colorPrimary">@color/light_youtube_primary_color</item>
-        <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
-        <item name="colorAccent">@color/light_youtube_accent_color</item>
-        <item name="android:windowBackground">@color/light_dialog_background_color</item>
-        <item name="windowBackground">@color/light_dialog_background_color</item>
+    <style name="LightDialogMinWidthTheme" parent="Theme.Material3.Light.Dialog.MinWidth">
+        <item name="colorPrimary">@color/m3_yt_light_primary</item>
+        <item name="colorPrimaryDark">@color/m3_yt_light_surface</item>
+        <item name="colorAccent">@color/m3_yt_light_primary</item>
+        <item name="android:windowBackground">@color/m3_yt_light_surface_container_high</item>
+        <item name="windowBackground">@color/m3_yt_light_surface_container_high</item>
     </style>
 
-    <style name="DarkDialogMinWidthTheme" parent="Theme.AppCompat.DayNight.Dialog.MinWidth">
-        <item name="colorPrimary">@color/dark_youtube_primary_color</item>
-        <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
-        <item name="colorAccent">@color/dark_youtube_accent_color</item>
-        <item name="android:windowBackground">@color/dark_dialog_background_color</item>
-        <item name="windowBackground">@color/dark_dialog_background_color</item>
+    <style name="DarkDialogMinWidthTheme" parent="Theme.Material3.Dark.Dialog.MinWidth">
+        <item name="colorPrimary">@color/m3_yt_dark_primary</item>
+        <item name="colorPrimaryDark">@color/m3_yt_dark_surface</item>
+        <item name="colorAccent">@color/m3_yt_dark_primary</item>
+        <item name="android:windowBackground">@color/m3_yt_dark_surface_container_high</item>
+        <item name="windowBackground">@color/m3_yt_dark_surface_container_high</item>
     </style>
 
-    <!-- Settings -->
+    <!-- Settings (Material 3 Expressive Grouped Cards) -->
+    <style name="Widget.TetherPipe.Preference" parent="@style/Preference.Material">
+        <item name="android:layout">@layout/pref_m3_expressive_item</item>
+    </style>
+
+    <style name="Widget.TetherPipe.PreferenceScreen" parent="@style/Preference.PreferenceScreen.Material">
+        <item name="android:layout">@layout/pref_m3_expressive_item</item>
+    </style>
+
+    <style name="Widget.TetherPipe.PreferenceCategory" parent="@style/Preference.Category.Material">
+        <item name="android:layout">@layout/pref_m3_expressive_category</item>
+    </style>
+
+    <style name="Widget.TetherPipe.DialogPreference" parent="@style/Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/pref_m3_expressive_item</item>
+    </style>
+
+    <style name="Widget.TetherPipe.SwitchPreferenceCompat" parent="@style/Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/pref_m3_expressive_item</item>
+        <item name="android:widgetLayout">@layout/pref_m3_expressive_switch_widget</item>
+    </style>
+
+    <style name="ThemeOverlay.TetherPipe.Preference" parent="@style/PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/Widget.TetherPipe.Preference</item>
+        <item name="preferenceScreenStyle">@style/Widget.TetherPipe.PreferenceScreen</item>
+        <item name="preferenceCategoryStyle">@style/Widget.TetherPipe.PreferenceCategory</item>
+        <item name="dialogPreferenceStyle">@style/Widget.TetherPipe.DialogPreference</item>
+        <item name="switchPreferenceCompatStyle">@style/Widget.TetherPipe.SwitchPreferenceCompat</item>
+    </style>
+
     <style name="LightSettingsTheme" parent="LightTheme">
-        <item name="colorAccent">@color/light_settings_accent_color</item>
+        <item name="colorAccent">@color/m3_yt_light_primary</item>
+        <item name="preferenceTheme">@style/ThemeOverlay.TetherPipe.Preference</item>
     </style>
 
     <style name="DarkSettingsTheme" parent="DarkTheme">
-        <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorAccent">@color/m3_yt_dark_primary</item>
+        <item name="preferenceTheme">@style/ThemeOverlay.TetherPipe.Preference</item>
     </style>
 
     <style name="BlackSettingsTheme" parent="BlackTheme">
-        <item name="colorAccent">@color/black_settings_accent_color</item>
+        <item name="colorAccent">@color/m3_yt_dark_primary</item>
+        <item name="preferenceTheme">@style/ThemeOverlay.TetherPipe.Preference</item>
     </style>
 
     <!-- Router Activity -->

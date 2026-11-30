@@ -20,10 +20,10 @@ public final class TabsJsonHelper {
     private static final String JSON_TABS_ARRAY_KEY = "tabs";
 
     private static final List<Tab> FALLBACK_INITIAL_TABS_LIST = List.of(
-            Tab.Type.DEFAULT_KIOSK.getTab(),
-            Tab.Type.FEED.getTab(),
+            Tab.Type.HOME.getTab(),
+            Tab.Type.SHORTS.getTab(),
             Tab.Type.SUBSCRIPTIONS.getTab(),
-            Tab.Type.BOOKMARKS.getTab());
+            Tab.Type.PROFILE.getTab());
 
     private TabsJsonHelper() { }
 
@@ -55,9 +55,19 @@ public final class TabsJsonHelper {
 
             final JsonArray tabsArray = outerJsonObject.getArray(JSON_TABS_ARRAY_KEY, null);
 
-            final var returnTabs = tabsArray.streamAsJsonObjects()
+            final var rawTabs = tabsArray.streamAsJsonObjects()
                     .map(Tab::from)
                     .filter(Objects::nonNull)
+                    .filter(tab -> !(tab instanceof Tab.FeedTab)
+                            && !(tab instanceof Tab.FeedGroupTab))
+                    .collect(Collectors.toList());
+
+            final boolean hasProfile = rawTabs.stream().anyMatch(t -> t instanceof Tab.ProfileTab);
+            final var returnTabs = rawTabs.stream()
+                    .map(tab -> (!hasProfile && tab instanceof Tab.BookmarksTab)
+                            ? Tab.Type.PROFILE.getTab()
+                            : tab)
+                    .distinct()
                     .collect(Collectors.toUnmodifiableList());
 
             return returnTabs.isEmpty() ? getDefaultTabs() : returnTabs;

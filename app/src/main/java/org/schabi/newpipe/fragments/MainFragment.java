@@ -1,16 +1,8 @@
 package org.schabi.newpipe.fragments;
 
-import static android.widget.RelativeLayout.ABOVE;
-import static android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM;
-import static android.widget.RelativeLayout.ALIGN_PARENT_TOP;
-import static android.widget.RelativeLayout.BELOW;
-import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_BOTTOM;
-import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_TOP;
-
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -19,7 +11,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.RelativeLayout;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
@@ -45,12 +36,12 @@ import org.schabi.newpipe.settings.tabs.TabsManager;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
-import org.schabi.newpipe.views.ScrollableTabLayout;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainFragment extends BaseFragment implements TabLayout.OnTabSelectedListener {
+public class MainFragment extends BaseFragment
+        implements TabLayout.OnTabSelectedListener, BackPressable {
     private FragmentMainBinding binding;
     private SelectedTabsPagerAdapter pagerAdapter;
 
@@ -58,12 +49,46 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
     private TabsManager tabsManager;
 
     private boolean hasTabsChanged = false;
+    private boolean syncingNavSelection = false;
 
     private SharedPreferences prefs;
     private boolean youtubeRestrictedModeEnabled;
     private String youtubeRestrictedModeEnabledKey;
     private boolean mainTabsPositionBottom;
     private String mainTabsPositionKey;
+
+    private final ViewPager.SimpleOnPageChangeListener pageChangeListener =
+            new ViewPager.SimpleOnPageChangeListener() {
+                @Override
+                public void onPageScrolled(final int position,
+                                           final float positionOffset,
+                                           final int positionOffsetPixels) {
+                    if (binding != null
+                            && binding.bottomNavigation.getVisibility() == View.VISIBLE) {
+                        binding.bottomNavigation.onPageScrolled(position, positionOffset);
+                    }
+                }
+
+                @Override
+                public void onPageScrollStateChanged(final int state) {
+                    if (binding != null
+                            && binding.bottomNavigation.getVisibility() == View.VISIBLE) {
+                        binding.bottomNavigation.onPageScrollStateChanged(state);
+                    }
+                }
+
+                @Override
+                public void onPageSelected(final int position) {
+                    updateTitleForTab(position);
+                    if (binding != null
+                            && binding.bottomNavigation.getVisibility() == View.VISIBLE
+                            && position < binding.bottomNavigation.getItemCount()) {
+                        syncingNavSelection = true;
+                        binding.bottomNavigation.setSelectedIndex(position, true);
+                        syncingNavSelection = false;
+                    }
+                }
+            };
 
     /*//////////////////////////////////////////////////////////////////////////
     // Fragment's LifeCycle
@@ -90,7 +115,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         youtubeRestrictedModeEnabledKey = getString(R.string.youtube_restricted_mode_enabled);
         youtubeRestrictedModeEnabled = prefs.getBoolean(youtubeRestrictedModeEnabledKey, false);
         mainTabsPositionKey = getString(R.string.main_tabs_position_key);
-        mainTabsPositionBottom = prefs.getBoolean(mainTabsPositionKey, false);
+        mainTabsPositionBottom = prefs.getBoolean(mainTabsPositionKey, true);
     }
 
     @Override
@@ -108,6 +133,16 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
 
         binding.mainTabLayout.setupWithViewPager(binding.pager);
         binding.mainTabLayout.addOnTabSelectedListener(this);
+        binding.pager.addOnPageChangeListener(pageChangeListener);
+
+        binding.bottomNavigation.setOnItemSelectedListener(pos -> {
+            if (!syncingNavSelection && binding != null) {
+                if (pos >= 0 && pos < tabsList.size()) {
+                    binding.pager.setCurrentItem(pos, true);
+                    updateTitleForTab(pos);
+                }
+            }
+        });
 
         setupTabs();
         updateTabLayoutPosition();
@@ -124,11 +159,12 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             setupTabs();
         }
 
-        final boolean newMainTabsPosition = prefs.getBoolean(mainTabsPositionKey, false);
+        final boolean newMainTabsPosition = prefs.getBoolean(mainTabsPositionKey, true);
         if (mainTabsPositionBottom != newMainTabsPosition) {
             mainTabsPositionBottom = newMainTabsPosition;
             updateTabLayoutPosition();
         }
+        syncToolbarVisibilityForCurrentTab();
     }
 
     @Override
@@ -136,6 +172,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         super.onDestroy();
         tabsManager.unsetSavedTabsListener();
         if (binding != null) {
+            binding.pager.removeOnPageChangeListener(pageChangeListener);
             binding.pager.setAdapter(null);
             binding = null;
         }
@@ -198,9 +235,34 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         binding.pager.setAdapter(pagerAdapter);
 
         updateTabsIconAndDescription();
-        updateTitleForTab(binding.pager.getCurrentItem());
+        updateBottomNavigationItems();
+        updateTabLayoutPosition();
+
+        final int currentItem = binding.pager.getCurrentItem();
+        if (!tabsList.isEmpty() && currentItem >= 0 && currentItem < tabsList.size()) {
+            updateTitleForTab(currentItem);
+        }
 
         hasTabsChanged = false;
+    }
+
+    private void updateBottomNavigationItems() {
+        final int count = Math.min(tabsList.size(), 5);
+        final List<com.rpooi3.tetherpipe.ui.MorphingBottomNavBar.NavItem> navItems =
+                new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            final Tab tab = tabsList.get(i);
+            navItems.add(new com.rpooi3.tetherpipe.ui.MorphingBottomNavBar.NavItem(
+                    i,
+                    tab.getTabName(requireContext()),
+                    tab.getTabIconRes(requireContext())
+            ));
+        }
+        final int current = Math.max(0, Math.min(binding.pager.getCurrentItem(),
+                Math.max(0, count - 1)));
+        syncingNavSelection = true;
+        binding.bottomNavigation.setItems(navItems, current);
+        syncingNavSelection = false;
     }
 
     private void updateTabsIconAndDescription() {
@@ -209,51 +271,113 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             if (tabToSet != null) {
                 final Tab tab = tabsList.get(i);
                 tabToSet.setIcon(tab.getTabIconRes(requireContext()));
+                tabToSet.setText(tab.getTabName(requireContext()));
                 tabToSet.setContentDescription(tab.getTabName(requireContext()));
             }
         }
     }
 
+    @Override
+    public boolean onBackPressed() {
+        if (binding != null && pagerAdapter != null) {
+            final Fragment current = pagerAdapter.getCurrentPrimaryFragment();
+            if (current instanceof BackPressable && ((BackPressable) current).onBackPressed()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public int getBottomBarHeight() {
+        if (binding == null || binding.bottomNavigation.getVisibility() != View.VISIBLE) {
+            return 0;
+        }
+        final int measured = binding.bottomNavigation.getHeight();
+        if (measured > 0) {
+            return measured;
+        }
+        return Math.round(52 * getResources().getDisplayMetrics().density);
+    }
+
+    public void setMiniPlayerInset(final int miniPlayerHeight) {
+        if (binding == null) {
+            return;
+        }
+        final ViewGroup.LayoutParams rawLp = binding.pager.getLayoutParams();
+        if (rawLp instanceof android.widget.RelativeLayout.LayoutParams) {
+            final android.widget.RelativeLayout.LayoutParams lp =
+                    (android.widget.RelativeLayout.LayoutParams) rawLp;
+            if (lp.bottomMargin != miniPlayerHeight) {
+                lp.bottomMargin = miniPlayerHeight;
+                binding.pager.setLayoutParams(lp);
+            }
+        }
+    }
+
+    public void syncToolbarVisibilityForCurrentTab() {
+        if (binding == null) {
+            return;
+        }
+        final int pos = binding.pager.getCurrentItem();
+        if (pos >= 0 && pos < tabsList.size()) {
+            final Tab tab = tabsList.get(pos);
+            final boolean hideTopToolbar =
+                    tab instanceof Tab.HomeTab
+                            || tab instanceof Tab.ShortsTab
+                            || tab instanceof Tab.ProfileTab;
+            if (activity instanceof org.schabi.newpipe.MainActivity) {
+                ((org.schabi.newpipe.MainActivity) activity)
+                        .setMainToolbarVisible(!hideTopToolbar);
+            }
+        }
+    }
+
     private void updateTitleForTab(final int tabPosition) {
-        setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+        if (tabPosition >= 0 && tabPosition < tabsList.size()) {
+            setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+            syncToolbarVisibilityForCurrentTab();
+        }
     }
 
     public void commitPlaylistTabs() {
-        pagerAdapter.getLocalPlaylistFragments()
-                .stream()
-                .forEach(LocalPlaylistFragment::saveImmediate);
+        if (pagerAdapter != null) {
+            pagerAdapter.getLocalPlaylistFragments()
+                    .forEach(LocalPlaylistFragment::saveImmediate);
+        }
     }
 
     private void updateTabLayoutPosition() {
-        final ScrollableTabLayout tabLayout = binding.mainTabLayout;
-        final ViewPager viewPager = binding.pager;
-        final boolean bottom = mainTabsPositionBottom;
+        final boolean useBottomNav = mainTabsPositionBottom && tabsList.size() <= 5;
+        binding.bottomNavigation.setVisibility(useBottomNav ? View.VISIBLE : View.GONE);
+        binding.mainTabLayout.setVisibility(useBottomNav ? View.GONE : View.VISIBLE);
+        binding.bottomNavigation.post(() -> {
+            if (isAdded() && getActivity() != null) {
+                final Fragment playerFrag = getActivity().getSupportFragmentManager()
+                        .findFragmentById(R.id.fragment_player_holder);
+                if (playerFrag instanceof org.schabi.newpipe.fragments.detail.VideoDetailFragment) {
+                    ((org.schabi.newpipe.fragments.detail.VideoDetailFragment) playerFrag)
+                            .refreshMiniPlayerPosition();
+                }
+            }
+        });
 
-        // change layout params to make the tab layout appear either at the top or at the bottom
-        final var tabParams = (RelativeLayout.LayoutParams) tabLayout.getLayoutParams();
-        final var pagerParams = (RelativeLayout.LayoutParams) viewPager.getLayoutParams();
-
-        tabParams.removeRule(bottom ? ALIGN_PARENT_TOP : ALIGN_PARENT_BOTTOM);
-        tabParams.addRule(bottom ? ALIGN_PARENT_BOTTOM : ALIGN_PARENT_TOP);
-        pagerParams.removeRule(bottom ? BELOW : ABOVE);
-        pagerParams.addRule(bottom ? ABOVE : BELOW, R.id.main_tab_layout);
-        tabLayout.setSelectedTabIndicatorGravity(
-                bottom ? INDICATOR_GRAVITY_TOP : INDICATOR_GRAVITY_BOTTOM);
-
-        tabLayout.setLayoutParams(tabParams);
-        viewPager.setLayoutParams(pagerParams);
-
-        // change the background and icon color of the tab layout:
-        // service-colored at the top, app-background-colored at the bottom
-        tabLayout.setBackgroundColor(ThemeHelper.resolveColorFromAttr(requireContext(),
-                bottom ? android.R.attr.windowBackground : R.attr.colorPrimary));
-
-        @ColorInt final int iconColor = bottom
-                ? ThemeHelper.resolveColorFromAttr(requireContext(), android.R.attr.colorAccent)
-                : Color.WHITE;
-        tabLayout.setTabRippleColor(ColorStateList.valueOf(iconColor).withAlpha(32));
-        tabLayout.setTabIconTint(ColorStateList.valueOf(iconColor));
-        tabLayout.setSelectedTabIndicatorColor(iconColor);
+        if (!useBottomNav) {
+            @ColorInt final int activeColor = ThemeHelper.resolveColorFromAttr(
+                    requireContext(), com.google.android.material.R.attr.colorPrimary);
+            @ColorInt final int inactiveColor = ThemeHelper.resolveColorFromAttr(
+                    requireContext(), com.google.android.material.R.attr.colorOnSurfaceVariant);
+            final ColorStateList tabColors = new ColorStateList(
+                    new int[][]{
+                            new int[]{android.R.attr.state_selected},
+                            new int[]{}
+                    },
+                    new int[]{activeColor, inactiveColor}
+            );
+            binding.mainTabLayout.setTabRippleColor(ColorStateList.valueOf(activeColor).withAlpha(32));
+            binding.mainTabLayout.setTabIconTint(tabColors);
+            binding.mainTabLayout.setTabTextColors(tabColors);
+            binding.mainTabLayout.setSelectedTabIndicatorColor(activeColor);
+        }
     }
 
     @Override
@@ -279,14 +403,8 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             extends FragmentStatePagerAdapterMenuWorkaround {
         private final Context context;
         private final List<Tab> internalTabsList;
-        /**
-         * Keep reference to LocalPlaylistFragments, because their data can be modified by the user
-         * during runtime and changes are not committed immediately. However, in some cases,
-         * the changes need to be committed immediately by calling
-         * {@link LocalPlaylistFragment#saveImmediate()}.
-         * The fragments are removed when {@link LocalPlaylistFragment#onDestroy()} is called.
-         */
         private final List<LocalPlaylistFragment> localPlaylistFragments = new ArrayList<>();
+        private Fragment currentPrimaryFragment;
 
         private SelectedTabsPagerAdapter(final Context context,
                                          final FragmentManager fragmentManager,
@@ -294,6 +412,21 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             super(fragmentManager, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
             this.context = context;
             this.internalTabsList = new ArrayList<>(tabsList);
+        }
+
+        @Override
+        public void setPrimaryItem(@NonNull final ViewGroup container,
+                                   final int position,
+                                   @NonNull final Object object) {
+            super.setPrimaryItem(container, position, object);
+            if (object instanceof Fragment) {
+                currentPrimaryFragment = (Fragment) object;
+            }
+        }
+
+        @Nullable
+        public Fragment getCurrentPrimaryFragment() {
+            return currentPrimaryFragment;
         }
 
         @NonNull
@@ -326,8 +459,6 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
 
         @Override
         public int getItemPosition(@NonNull final Object object) {
-            // Causes adapter to reload all Fragments when
-            // notifyDataSetChanged is called
             return POSITION_NONE;
         }
 

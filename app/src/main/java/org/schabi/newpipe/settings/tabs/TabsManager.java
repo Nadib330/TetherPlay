@@ -27,10 +27,44 @@ public final class TabsManager {
         return new TabsManager(context);
     }
 
+    private static final String SHORTS_MIGRATED_KEY = "tetherpipe_shorts_tab_migrated_v230";
+
     public List<Tab> getTabs() {
         final String savedJson = sharedPreferences.getString(savedTabsKey, null);
         try {
-            return TabsJsonHelper.getTabsFromJson(savedJson);
+            final List<Tab> tabs = TabsJsonHelper.getTabsFromJson(savedJson);
+            if (!sharedPreferences.getBoolean(SHORTS_MIGRATED_KEY, false)) {
+                sharedPreferences.edit().putBoolean(SHORTS_MIGRATED_KEY, true).apply();
+                if (savedJson != null && !savedJson.isEmpty()) {
+                    final boolean hasShorts = tabs.stream()
+                            .anyMatch(t -> t instanceof Tab.ShortsTab);
+                    if (!hasShorts) {
+                        final java.util.ArrayList<Tab> migrated = new java.util.ArrayList<>(tabs);
+                        int insertIdx = -1;
+                        for (int i = 0; i < migrated.size(); i++) {
+                            if (migrated.get(i) instanceof Tab.HomeTab) {
+                                insertIdx = i + 1;
+                                break;
+                            }
+                        }
+                        if (insertIdx < 0) {
+                            for (int i = 0; i < migrated.size(); i++) {
+                                if (migrated.get(i) instanceof Tab.SubscriptionsTab) {
+                                    insertIdx = i;
+                                    break;
+                                }
+                            }
+                        }
+                        if (insertIdx < 0) {
+                            insertIdx = Math.min(1, migrated.size());
+                        }
+                        migrated.add(insertIdx, Tab.Type.SHORTS.getTab());
+                        saveTabs(migrated);
+                        return migrated;
+                    }
+                }
+            }
+            return tabs;
         } catch (final TabsJsonHelper.InvalidJsonException e) {
             Toast.makeText(context, R.string.saved_tabs_invalid_json, Toast.LENGTH_SHORT).show();
             return getDefaultTabs();

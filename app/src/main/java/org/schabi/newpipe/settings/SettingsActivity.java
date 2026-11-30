@@ -88,6 +88,10 @@ public class SettingsActivity extends AppCompatActivity implements
     @Override
     protected void onCreate(final Bundle savedInstanceBundle) {
         setTheme(ThemeHelper.getSettingsThemeStyle(this));
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(getString(R.string.dynamic_colors_key), false)) {
+            com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this);
+        }
 
         super.onCreate(savedInstanceBundle);
         Bridge.restoreInstanceState(this, savedInstanceBundle);
@@ -130,6 +134,7 @@ public class SettingsActivity extends AppCompatActivity implements
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
+            actionBar.setHomeAsUpIndicator(R.drawable.ic_nav_back_custom);
             actionBar.setDisplayShowTitleEnabled(true);
         }
 

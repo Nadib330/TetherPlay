@@ -300,23 +300,20 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.fullScreenButton.setVisibility(View.GONE);
         setupScreenRotationButton();
         binding.resizeTextView.setVisibility(View.VISIBLE);
-        binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.VISIBLE);
+        binding.metadataView.setVisibility(View.VISIBLE);
         binding.moreOptionsButton.setVisibility(View.VISIBLE);
+        binding.moreOptionsButton.setImageDrawable(AppCompatResources.getDrawable(context,
+                R.drawable.ic_litube_settings));
         binding.topControls.setOrientation(LinearLayout.VERTICAL);
         binding.primaryControls.getLayoutParams().width = MATCH_PARENT;
-        binding.secondaryControls.setVisibility(View.INVISIBLE);
-        binding.moreOptionsButton.setImageDrawable(AppCompatResources.getDrawable(context,
-                R.drawable.ic_expand_more));
+        binding.secondaryControls.setVisibility(View.GONE);
+        binding.legacyHiddenTopControls.setVisibility(View.GONE);
         binding.share.setVisibility(View.VISIBLE);
         binding.openInBrowser.setVisibility(View.VISIBLE);
         binding.switchMute.setVisibility(View.VISIBLE);
-        binding.playerCloseButton.setVisibility(isFullscreen ? View.GONE : View.VISIBLE);
-        // Top controls have a large minHeight which is allows to drag the player
-        // down in fullscreen mode (just larger area to make easy to locate by finger)
+        binding.playerCloseButton.setVisibility(View.VISIBLE);
         binding.topControls.setClickable(true);
         binding.topControls.setFocusable(true);
-
-        binding.metadataView.setVisibility(isFullscreen ? View.VISIBLE : View.GONE);
 
         // Reset workaround changes from popup player
         binding.audioTrackTextView.setMaxWidth(Integer.MAX_VALUE);
@@ -905,12 +902,10 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     //region Video size, orientation, fullscreen
 
     private void setupScreenRotationButton() {
-        binding.screenRotationButton.setVisibility(globalScreenOrientationLocked(context)
-                || isVerticalVideo || DeviceUtils.isTablet(context)
-                ? View.VISIBLE : View.GONE);
+        binding.screenRotationButton.setVisibility(View.VISIBLE);
         binding.screenRotationButton.setImageDrawable(AppCompatResources.getDrawable(context,
-                isFullscreen ? R.drawable.ic_fullscreen_exit
-                        : R.drawable.ic_fullscreen));
+                isFullscreen ? R.drawable.ic_litube_fullscreen_exit
+                        : R.drawable.ic_litube_fullscreen));
     }
 
     @Override
@@ -954,8 +949,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         }
         fragmentListener.onFullscreenStateChanged(isFullscreen);
 
-        binding.metadataView.setVisibility(isFullscreen ? View.VISIBLE : View.GONE);
-        binding.playerCloseButton.setVisibility(isFullscreen ? View.GONE : View.VISIBLE);
+        binding.metadataView.setVisibility(View.VISIBLE);
+        binding.playerCloseButton.setVisibility(View.VISIBLE);
         setupScreenRotationButton();
     }
 

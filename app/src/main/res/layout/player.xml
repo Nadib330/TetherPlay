@@ -31,17 +31,17 @@
     <View
         android:id="@+id/playerTopShadow"
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="100dp"
         android:layout_alignParentTop="true"
-        android:background="@drawable/player_controls_top_background"
+        android:background="@drawable/bg_litube_scrim_top"
         android:visibility="gone" />
 
     <View
         android:id="@+id/playerBottomShadow"
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="100dp"
         android:layout_alignParentBottom="true"
-        android:background="@drawable/player_controls_background"
+        android:background="@drawable/bg_litube_scrim_bottom"
         android:visibility="gone" />
 
     <ImageView
@@ -59,7 +59,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_alignBottom="@+id/playbackControlRoot"
-        android:background="@color/video_overlay_color"
+        android:background="#26000000"
         android:visibility="gone"
         tools:visibility="visible" />
 
@@ -98,304 +98,181 @@
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
                     android:descendantFocusability="afterDescendants"
-                    android:gravity="top"
-                    android:minHeight="45dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="4dp"
                     tools:ignore="RtlHardcoded">
 
+                    <!-- LiTube TopBar Left: Back / Collapse button -->
                     <androidx.appcompat.widget.AppCompatImageButton
                         android:id="@+id/playerCloseButton"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="4dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:contentDescription="@string/close"
                         android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/ic_close"
-                        android:visibility="gone"
-                        app:tint="@color/white"
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_nav_back_custom"
+                        android:visibility="visible"
+                        app:tint="#EBFFFFFF"
                         tools:ignore="RtlHardcoded" />
 
+                    <!-- LiTube TopBar Center: Marquee Video Title + Subtle Channel Name -->
                     <LinearLayout
+                        android:id="@+id/metadataView"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:orientation="horizontal">
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        tools:ignore="RtlHardcoded">
 
-                        <LinearLayout
-                            android:id="@+id/metadataView"
-                            android:layout_width="wrap_content"
+                        <org.schabi.newpipe.views.NewPipeTextView
+                            android:id="@+id/titleTextView"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:gravity="top"
-                            android:orientation="vertical"
-                            tools:ignore="NestedWeights,RtlHardcoded">
+                            android:ellipsize="marquee"
+                            android:fadingEdge="horizontal"
+                            android:includeFontPadding="false"
+                            android:marqueeRepeatLimit="marquee_forever"
+                            android:scrollHorizontally="true"
+                            android:singleLine="true"
+                            android:textColor="@android:color/white"
+                            android:textSize="15sp"
+                            android:textStyle="normal"
+                            tools:ignore="RtlHardcoded"
+                            tools:text="The Video Title LONG very LONG" />
 
-                            <org.schabi.newpipe.views.NewPipeTextView
-                                android:id="@+id/titleTextView"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:ellipsize="marquee"
-                                android:fadingEdge="horizontal"
-                                android:marqueeRepeatLimit="marquee_forever"
-                                android:scrollHorizontally="true"
-                                android:singleLine="true"
-                                android:textColor="@android:color/white"
-                                android:textSize="15sp"
-                                android:textStyle="bold"
-                                tools:ignore="RtlHardcoded"
-                                tools:text="The Video Title LONG very LONG" />
-
-                            <org.schabi.newpipe.views.NewPipeTextView
-                                android:id="@+id/channelTextView"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:ellipsize="marquee"
-                                android:fadingEdge="horizontal"
-                                android:marqueeRepeatLimit="marquee_forever"
-                                android:scrollHorizontally="true"
-                                android:singleLine="true"
-                                android:textColor="@android:color/white"
-                                android:textSize="12sp"
-                                tools:text="The Video Artist  LONG very LONG very Long" />
-
-                        </LinearLayout>
-
-                        <FrameLayout
-                            android:layout_width="wrap_content"
+                        <org.schabi.newpipe.views.NewPipeTextView
+                            android:id="@+id/channelTextView"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1">
-
-                            <org.schabi.newpipe.views.NewPipeTextView
-                                android:id="@+id/audioTrackTextView"
-                                android:layout_width="wrap_content"
-                                android:layout_height="35dp"
-                                android:layout_gravity="right"
-                                android:layout_marginEnd="8dp"
-                                android:background="?attr/selectableItemBackground"
-                                android:ellipsize="end"
-                                android:gravity="center"
-                                android:minWidth="0dp"
-                                android:padding="@dimen/player_main_buttons_padding"
-                                android:singleLine="true"
-                                android:textColor="@android:color/white"
-                                android:textStyle="bold"
-                                android:visibility="gone"
-                                tools:ignore="HardcodedText,RtlHardcoded"
-                                tools:text="English (United States) original"
-                                tools:visibility="visible" />
-                        </FrameLayout>
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12sp"
+                            tools:text="Channel Name" />
 
                     </LinearLayout>
 
-                    <org.schabi.newpipe.views.NewPipeTextView
-                        android:id="@+id/qualityTextView"
-                        android:layout_width="wrap_content"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:gravity="center"
-                        android:minWidth="0dp"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:textColor="@android:color/white"
-                        android:textStyle="bold"
-                        tools:ignore="HardcodedText,RtlHardcoded"
-                        tools:text="720p" />
-
-                    <org.schabi.newpipe.views.NewPipeTextView
-                        android:id="@+id/playbackSpeed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:gravity="center"
-                        android:minWidth="0dp"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:textColor="@android:color/white"
-                        android:textStyle="bold"
-                        tools:ignore="RtlHardcoded,RtlSymmetry"
-                        tools:text="1x" />
-
+                    <!-- LiTube TopBar Right: Subtitles toggle + Settings gear ONLY -->
                     <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/queueButton"
-                        android:layout_width="35dp"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/open_play_queue"
-                        android:focusable="true"
-                        android:paddingStart="3dp"
-                        android:paddingTop="5dp"
-                        android:paddingEnd="3dp"
-                        android:paddingBottom="3dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_list"
-                        android:visibility="gone"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/segmentsButton"
-                        android:layout_width="35dp"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/chapters"
-                        android:focusable="true"
-                        android:paddingStart="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="6dp"
-                        android:paddingBottom="3dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_menu_book"
-                        android:visibility="gone"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/moreOptionsButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/more_options"
-                        android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/ic_expand_more"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/secondaryControls"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="top"
-                    android:visibility="invisible"
-                    tools:ignore="RtlHardcoded"
-                    tools:visibility="visible">
-
-                    <org.schabi.newpipe.views.NewPipeTextView
-                        android:id="@+id/resizeTextView"
-                        android:layout_width="wrap_content"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:gravity="center"
-                        android:minWidth="50dp"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:textColor="@android:color/white"
-                        android:textStyle="bold"
-                        tools:ignore="HardcodedText,RtlHardcoded"
-                        tools:text="FIT" />
-
-                    <FrameLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="3">
-
-                        <org.schabi.newpipe.views.NewPipeTextView
-                            android:id="@+id/captionTextView"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:ellipsize="end"
-                            android:gravity="center|left"
-                            android:lines="1"
-                            android:minWidth="50dp"
-                            android:minHeight="35dp"
-                            android:padding="@dimen/player_main_buttons_padding"
-                            android:textColor="@android:color/white"
-                            android:textStyle="bold"
-                            tools:ignore="RelativeOverlap,RtlHardcoded"
-                            tools:text="English" />
-
-                    </FrameLayout>
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/playWithKodi"
-                        android:layout_width="wrap_content"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/play_with_kodi_title"
-                        android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/ic_cast"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/openInBrowser"
-                        android:layout_width="wrap_content"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/open_in_browser"
-                        android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/ic_language"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/share"
-                        android:layout_width="wrap_content"
-                        android:layout_height="35dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/share"
-                        android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/ic_share"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/switchMute"
-                        android:layout_width="wrap_content"
-                        android:layout_height="37dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@string/mute"
-                        android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/ic_volume_off"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/fullScreenButton"
+                        android:id="@+id/liTubeSubtitlesButton"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
-                        android:contentDescription="@string/toggle_fullscreen"
+                        android:contentDescription="@string/caption_setting_title"
                         android:focusable="true"
-                        android:padding="@dimen/player_main_buttons_padding"
+                        android:padding="8dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_fullscreen"
-                        android:visibility="gone"
-                        app:tint="@color/white"
-                        tools:ignore="RtlHardcoded"
-                        tools:visibility="visible" />
+                        android:src="@drawable/ic_litube_subtitles_off"
+                        app:tint="#EBFFFFFF"
+                        tools:ignore="RtlHardcoded" />
 
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/moreOptionsButton"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@string/more_options"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_litube_settings"
+                        app:tint="#EBFFFFFF"
+                        tools:ignore="RtlHardcoded" />
+
+                </LinearLayout>
+
+                <!-- Legacy NewPipe top/secondary views kept GONE for ViewBinding compatibility;
+                     all actions are cleanly surfaced via LiTubePlayerSettingsSheet. -->
+                <LinearLayout
+                    android:id="@+id/legacyHiddenTopControls"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <org.schabi.newpipe.views.NewPipeTextView
+                        android:id="@+id/audioTrackTextView"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <org.schabi.newpipe.views.NewPipeTextView
+                        android:id="@+id/qualityTextView"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <org.schabi.newpipe.views.NewPipeTextView
+                        android:id="@+id/playbackSpeed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/queueButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/segmentsButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/secondaryControls"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone">
+
+                        <org.schabi.newpipe.views.NewPipeTextView
+                            android:id="@+id/resizeTextView"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <org.schabi.newpipe.views.NewPipeTextView
+                            android:id="@+id/captionTextView"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/playWithKodi"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/openInBrowser"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/share"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/switchMute"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/fullScreenButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
                 </LinearLayout>
 
             </LinearLayout>
@@ -469,125 +346,151 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_alignParentBottom="true"
-                android:gravity="center"
-                android:minHeight="40dp"
-                android:orientation="horizontal"
-                android:paddingLeft="@dimen/player_main_controls_padding"
-                android:paddingRight="@dimen/player_main_controls_padding">
+                android:orientation="vertical"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="4dp">
 
-                <org.schabi.newpipe.views.NewPipeTextView
-                    android:id="@+id/playbackCurrentTime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:minHeight="30dp"
-                    android:text="-:--:--"
-                    android:textColor="@android:color/white"
-                    tools:ignore="HardcodedText"
-                    tools:text="1:06:29" />
-
+                <!-- LiTube-style slim 2.5dp YouTube-red seekbar with generous touch hit area -->
                 <org.schabi.newpipe.views.ChaptersSeekBar
                     android:id="@+id/playbackSeekBar"
                     style="@style/Widget.AppCompat.SeekBar"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="2dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
                     android:nextFocusDown="@id/screenRotationButton"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:progressDrawable="@drawable/bg_litube_seekbar_progress"
+                    android:splitTrack="false"
+                    android:thumb="@drawable/bg_litube_seekbar_thumb"
                     tools:progress="25"
                     tools:secondaryProgress="50" />
 
-                <org.schabi.newpipe.views.NewPipeTextView
-                    android:id="@+id/playbackEndTime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="-:--:--"
-                    android:textColor="@android:color/white"
-                    tools:ignore="HardcodedText"
-                    tools:text="1:23:49" />
-
-                <org.schabi.newpipe.views.NewPipeTextView
-                    android:id="@+id/playbackLiveSync"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:gravity="center"
-                    android:paddingLeft="4dp"
-                    android:paddingRight="4dp"
-                    android:text="@string/duration_live"
-                    android:textAllCaps="true"
-                    android:textColor="@android:color/white"
-                    android:visibility="gone"
-                    tools:ignore="HardcodedText,RtlHardcoded,RtlSymmetry" />
-
-                <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/screenRotationButton"
-                    android:layout_width="40dp"
+                <!-- LiTube-style bottom metadata + fullscreen row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="40dp"
-                    android:layout_marginStart="4dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="@string/toggle_screen_orientation"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/playbackSeekBar"
-                    android:padding="@dimen/player_main_buttons_padding"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_fullscreen"
-                    android:visibility="gone"
-                    app:tint="@color/white"
-                    tools:ignore="RtlHardcoded"
-                    tools:visibility="visible" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="2dp">
+
+                    <org.schabi.newpipe.views.NewPipeTextView
+                        android:id="@+id/playbackCurrentTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="-:--:--"
+                        android:textColor="@android:color/white"
+                        android:textSize="13sp"
+                        tools:ignore="HardcodedText"
+                        tools:text="1:06:29" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=" / "
+                        android:textColor="#B3FFFFFF"
+                        android:textSize="13sp"
+                        tools:ignore="HardcodedText" />
+
+                    <org.schabi.newpipe.views.NewPipeTextView
+                        android:id="@+id/playbackEndTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="-:--:--"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="13sp"
+                        tools:ignore="HardcodedText"
+                        tools:text="1:23:49" />
+
+                    <org.schabi.newpipe.views.NewPipeTextView
+                        android:id="@+id/playbackLiveSync"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center"
+                        android:paddingLeft="4dp"
+                        android:paddingRight="4dp"
+                        android:text="@string/duration_live"
+                        android:textAllCaps="true"
+                        android:textColor="#FFFF0000"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:ignore="HardcodedText,RtlHardcoded,RtlSymmetry" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/screenRotationButton"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@string/toggle_screen_orientation"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/playbackSeekBar"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_litube_fullscreen"
+                        android:visibility="gone"
+                        app:tint="#EBFFFFFF"
+                        tools:ignore="RtlHardcoded"
+                        tools:visibility="visible" />
+                </LinearLayout>
             </LinearLayout>
         </RelativeLayout>
 
+        <!-- LiTube-style borderless filled white center transport controls -->
         <LinearLayout
+            android:id="@+id/centerTransportControls"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:weightSum="5.5">
+            android:orientation="horizontal">
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/playPreviousButton"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="10dp"
-                android:layout_weight="1"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="20dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:contentDescription="@string/previous_stream"
                 android:focusable="true"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_previous"
-                app:tint="@color/white" />
-
+                android:src="@drawable/ic_litube_player_previous"
+                app:tint="#EBFFFFFF" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/playPauseButton"
-                android:layout_width="0dp"
-                android:layout_height="60dp"
-                android:layout_weight="1"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/pause"
+                android:padding="14dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_pause"
+                android:src="@drawable/ic_litube_player_pause"
                 app:tint="@color/white" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/playNextButton"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="20dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:contentDescription="@string/next_stream"
                 android:focusable="true"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_next"
-                app:tint="@color/white" />
+                android:src="@drawable/ic_litube_player_next"
+                app:tint="#EBFFFFFF" />
 
         </LinearLayout>
 
@@ -746,22 +649,23 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:background="@drawable/background_oval_black_transparent"
+                android:background="@drawable/bg_litube_glass_pill"
+                android:padding="10dp"
                 android:visibility="gone"
                 tools:visibility="visible">
 
                 <ProgressBar
                     android:id="@+id/volumeProgressBar"
                     style="?android:progressBarStyleHorizontal"
-                    android:layout_width="128dp"
-                    android:layout_height="128dp"
+                    android:layout_width="112dp"
+                    android:layout_height="112dp"
                     android:indeterminate="false"
                     android:progressDrawable="@drawable/progress_circular_white" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/volumeImageView"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_centerInParent="true"
                     app:tint="@color/white"
                     tools:ignore="ContentDescription"
@@ -773,22 +677,23 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:background="@drawable/background_oval_black_transparent"
+                android:background="@drawable/bg_litube_glass_pill"
+                android:padding="10dp"
                 android:visibility="gone"
                 tools:visibility="visible">
 
                 <ProgressBar
                     android:id="@+id/brightnessProgressBar"
                     style="?android:progressBarStyleHorizontal"
-                    android:layout_width="128dp"
-                    android:layout_height="128dp"
+                    android:layout_width="112dp"
+                    android:layout_height="112dp"
                     android:indeterminate="false"
                     android:progressDrawable="@drawable/progress_circular_white" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/brightnessImageView"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_centerInParent="true"
                     app:tint="@color/white"
                     tools:ignore="ContentDescription"
