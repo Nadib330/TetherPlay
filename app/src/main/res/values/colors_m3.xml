@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TetherPipe v2.1.0 — Material 3 Dynamic YouTube-Inspired Red Palette -->
+
+    <!-- Light M3 Scheme -->
+    <color name="m3_yt_light_primary">#BA1A1A</color>
+    <color name="m3_yt_light_on_primary">#FFFFFF</color>
+    <color name="m3_yt_light_primary_container">#FFDAD6</color>
+    <color name="m3_yt_light_on_primary_container">#410002</color>
+
+    <color name="m3_yt_light_secondary">#775652</color>
+    <color name="m3_yt_light_on_secondary">#FFFFFF</color>
+    <color name="m3_yt_light_secondary_container">#FFDAD6</color>
+    <color name="m3_yt_light_on_secondary_container">#2C1512</color>
+
+    <color name="m3_yt_light_tertiary">#715B2E</color>
+    <color name="m3_yt_light_on_tertiary">#FFFFFF</color>
+    <color name="m3_yt_light_tertiary_container">#FDDEA6</color>
+    <color name="m3_yt_light_on_tertiary_container">#261900</color>
+
+    <color name="m3_yt_light_surface">#FFF8F7</color>
+    <color name="m3_yt_light_surface_dim">#E8D6D4</color>
+    <color name="m3_yt_light_surface_bright">#FFF8F7</color>
+    <color name="m3_yt_light_surface_container_lowest">#FFFFFF</color>
+    <color name="m3_yt_light_surface_container_low">#FCF1EF</color>
+    <color name="m3_yt_light_surface_container">#F6EAE8</color>
+    <color name="m3_yt_light_surface_container_high">#F0E4E2</color>
+    <color name="m3_yt_light_surface_container_highest">#EAE0DE</color>
+
+    <color name="m3_yt_light_on_surface">#231918</color>
+    <color name="m3_yt_light_on_surface_variant">#534341</color>
+    <color name="m3_yt_light_outline">#857371</color>
+    <color name="m3_yt_light_outline_variant">#D8C2BF</color>
+
+    <!-- Dark M3 Scheme -->
+    <color name="m3_yt_dark_primary">#FFB4AB</color>
+    <color name="m3_yt_dark_on_primary">#690005</color>
+    <color name="m3_yt_dark_primary_container">#93000A</color>
+    <color name="m3_yt_dark_on_primary_container">#FFDAD6</color>
+
+    <color name="m3_yt_dark_secondary">#E7BDB8</color>
+    <color name="m3_yt_dark_on_secondary">#442926</color>
+    <color name="m3_yt_dark_secondary_container">#5D3F3C</color>
+    <color name="m3_yt_dark_on_secondary_container">#FFDAD6</color>
+
+    <color name="m3_yt_dark_tertiary">#DFC38C</color>
+    <color name="m3_yt_dark_on_tertiary">#3F2E04</color>
+    <color name="m3_yt_dark_tertiary_container">#574419</color>
+    <color name="m3_yt_dark_on_tertiary_container">#FDDEA6</color>
+
+    <color name="m3_yt_dark_surface">#181211</color>
+    <color name="m3_yt_dark_surface_dim">#181211</color>
+    <color name="m3_yt_dark_surface_bright">#3F3736</color>
+    <color name="m3_yt_dark_surface_container_lowest">#120C0C</color>
+    <color name="m3_yt_dark_surface_container_low">#211A19</color>
+    <color name="m3_yt_dark_surface_container">#251E1D</color>
+    <color name="m3_yt_dark_surface_container_high">#302827</color>
+    <color name="m3_yt_dark_surface_container_highest">#3B3332</color>
+
+    <color name="m3_yt_dark_on_surface">#F1DFDD</color>
+    <color name="m3_yt_dark_on_surface_variant">#D8C2BF</color>
+    <color name="m3_yt_dark_outline">#A08C8A</color>
+    <color name="m3_yt_dark_outline_variant">#534341</color>
+
+    <!-- Black AMOLED M3 Surfaces -->
+    <color name="m3_yt_black_surface">#000000</color>
+    <color name="m3_yt_black_surface_container_lowest">#000000</color>
+    <color name="m3_yt_black_surface_container_low">#120E0E</color>
+    <color name="m3_yt_black_surface_container">#191414</color>
+    <color name="m3_yt_black_surface_container_high">#231D1D</color>
+    <color name="m3_yt_black_surface_container_highest">#2E2727</color>
+
+    <!-- YouTube Signature Red Accent for Progress & Subscribe Pill -->
+    <color name="yt_signature_red">#FF0033</color>
+</resources>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/litube_mini_chrome_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Tap-to-toggle translucent overlay matching LiTube MiniPlayerChrome -->
+    <FrameLayout
+        android:id="@+id/litube_mini_controls_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66000000"
+        android:visibility="gone">
+
+        <!-- Top-Start: Queue -->
+        <ImageButton
+            android:id="@+id/litube_mini_queue_btn"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="top|start"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/play_queue_audio_settings"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_litube_queue"
+            app:tint="#EBFFFFFF" />
+
+        <!-- Top-End: Close -->
+        <ImageButton
+            android:id="@+id/litube_mini_close_btn"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="top|end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/close"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_litube_close"
+            app:tint="#FFFFFFFF" />
+
+        <!-- Center: Restore / Expand to Watch Screen -->
+        <ImageButton
+            android:id="@+id/litube_mini_restore_btn"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mini_player_restore"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_litube_fullscreen"
+            app:tint="#EBFFFFFF" />
+
+        <!-- Bottom-Center: Previous · Play/Pause/Loading · Next -->
+        <LinearLayout
+            android:id="@+id/litube_mini_transport_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/litube_mini_prev_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/previous_track"
+                android:padding="6dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_litube_player_previous"
+                app:tint="#EBFFFFFF" />
+
+            <FrameLayout
+                android:id="@+id/litube_mini_play_container"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp">
+
+                <ImageButton
+                    android:id="@+id/litube_mini_play_pause_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/pause"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_litube_player_pause"
+                    app:tint="#FFFFFFFF" />
+
+                <ProgressBar
+                    android:id="@+id/litube_mini_loading_spinner"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#FFFFFFFF"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/litube_mini_next_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/next_track"
+                android:padding="6dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_litube_player_next"
+                app:tint="#EBFFFFFF" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Collapsed 24dp Edge-Peek Expand Tab (shown when folded past left/right edge) -->
+    <FrameLayout
+        android:id="@+id/litube_mini_collapsed_tab"
+        android:layout_width="24dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="#E6303030"
+        android:clickable="true"
+        android:contentDescription="@string/mini_player_expand"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/litube_mini_collapsed_chevron"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_litube_chevron_right"
+            app:tint="#FFFFFFFF" />
+    </FrameLayout>
+
+    <!-- Subtle 16dp Rounded Hairline Border matching LiTube MiniPlayerLayout -->
+    <View
+        android:id="@+id/litube_mini_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_litube_mini_stroke"
+        android:clickable="false"
+        android:focusable="false" />
+</FrameLayout>

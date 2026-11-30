@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/youtube_account_category_title">
+
+    <Preference
+        android:icon="@drawable/ic_person"
+        android:key="yt_account_status_pref"
+        android:title="@string/youtube_not_signed_in"
+        android:summary="@string/youtube_tap_to_sign_in"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:icon="@drawable/ic_person"
+        android:key="yt_sign_in_pref"
+        android:title="@string/youtube_sign_in_button"
+        android:summary="@string/youtube_sign_in_summary"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:icon="@drawable/ic_settings"
+        android:key="yt_token_login_pref"
+        android:title="@string/youtube_token_login_title"
+        android:summary="@string/youtube_token_login_summary"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:icon="@drawable/ic_refresh"
+        android:key="yt_switch_channel_pref"
+        android:title="@string/youtube_switch_channel_title"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:icon="@drawable/ic_close"
+        android:key="yt_sign_out_pref"
+        android:title="@string/youtube_sign_out_title"
+        android:summary="@string/youtube_sign_out_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/tab_subscriptions"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/youtube_use_login_browse_key"
+            android:summary="@string/youtube_use_login_browse_summary"
+            android:title="@string/youtube_use_login_browse_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/youtube_sync_subscriptions_key"
+            android:summary="@string/youtube_sync_subscriptions_summary"
+            android:title="@string/youtube_sync_subscriptions_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:icon="@drawable/ic_refresh"
+            android:key="yt_sync_now_pref"
+            android:title="@string/youtube_sync_now_title"
+            android:summary="@string/youtube_sync_now_summary"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

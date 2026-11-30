@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home Tab -->
+    <string name="tab_home">Home</string>
+    <string name="home_empty_signed_out_title">Your YouTube Home Feed</string>
+    <string name="home_empty_signed_out_subtitle">Sign in with your YouTube account to get personalized Home recommendations, or tap Refresh to browse popular videos.</string>
+    <string name="home_loading_error">Could not load YouTube Home feed. Pull down to retry.</string>
+
+    <!-- Floating Profile & Account Popup (Metroloop AccountSettings) -->
+    <string name="popup_log_out">Log out</string>
+    <string name="popup_sign_in">Sign in</string>
+    <string name="popup_switch_channel">Switch channel</string>
+    <string name="popup_tap_to_show_token">Tap to show token</string>
+    <string name="popup_token_shown_hint">Token shown — tap again to edit</string>
+    <string name="popup_logout_dialog_title">Log out of YouTube?</string>
+    <string name="popup_logout_dialog_message">You can clear your locally cached YouTube subscriptions, or keep them on this device when signing out.</string>
+    <string name="popup_logout_clear_data">Log out &amp; clear data</string>
+    <string name="popup_logout_keep_data">Log out (keep data)</string>
+    <string name="popup_use_account_home_title">Use account for Home</string>
+    <string name="popup_use_account_home_summary">Personalized recommendations</string>
+    <string name="popup_auto_sync_title">Auto-sync with account</string>
+    <string name="popup_auto_sync_summary">Sync YouTube subscriptions</string>
+    <string name="popup_sync_now_title">Sync subscriptions now</string>
+    <string name="popup_sync_now_summary">Refresh channels from YouTube</string>
+
+    <!-- M3 Grouped Settings Sections & Subtitles -->
+    <string name="settings_group_preferences">Preferences</string>
+    <string name="settings_group_playback">Media &amp; Downloads</string>
+    <string name="settings_group_data">Data &amp; Storage</string>
+    <string name="settings_group_more">More</string>
+    <string name="settings_appearance_subtitle">Themes, dynamic colors &amp; layout</string>
+    <string name="settings_content_subtitle">Language, country &amp; main tabs</string>
+    <string name="settings_video_audio_subtitle">Playback quality, captions &amp; behavior</string>
+    <string name="settings_downloads_subtitle">Save paths &amp; download behavior</string>
+    <string name="settings_notifications_subtitle">New stream alerts &amp; check intervals</string>
+    <string name="settings_history_subtitle">Watch history, search history &amp; cache</string>
+    <string name="settings_backup_subtitle">Export or import local app data</string>
+    <string name="settings_open_links_title">Open supported links by default</string>
+    <string name="settings_open_links_subtitle">Open YouTube URLs directly in TetherPlay</string>
+    <string name="open_links_pref_key" translatable="false">open_links_pref_key</string>
+
+    <!-- YouTube Sign-In (taken from Metrolist) -->
+    <string name="youtube_account_category_title">YouTube Account</string>
+    <string name="youtube_account_category_summary">Sign in with YouTube, manage channel &amp; sync subscriptions</string>
+    <string name="youtube_sign_in_title">Sign in to YouTube</string>
+    <string name="youtube_switch_channel_title">Switch YouTube channel</string>
+    <string name="youtube_sign_in_button">Sign in with YouTube</string>
+    <string name="youtube_sign_in_summary">Sign in using Google WebView to sync Home feed and subscriptions</string>
+    <string name="youtube_token_login_title">Sign in with token</string>
+    <string name="youtube_token_login_summary">Sign in using YouTube InnerTube cookie &amp; token fields</string>
+    <string name="youtube_token_login_hint"></string>
+    <string name="youtube_token_login_missing_cookie">Cookie must contain SAPISID, __Secure-3PAPISID, or __Secure-1PAPISID</string>
+    <string name="youtube_sign_out_title">Sign out</string>
+    <string name="youtube_sign_out_summary">Remove saved YouTube session, cookies, and synced subscription cache</string>
+    <string name="youtube_sign_out_confirm">Sign out of your YouTube account? Your local cache of synced subscriptions will be cleared.</string>
+    <string name="youtube_signed_out_toast">Signed out of YouTube</string>
+    <string name="youtube_signed_in_toast">Signed in as %1$s</string>
+    <string name="youtube_not_signed_in">Not signed in</string>
+    <string name="youtube_tap_to_sign_in">Tap to sign in with YouTube</string>
+    <string name="youtube_complete_sign_in">Complete</string>
+    <string name="youtube_choose_channel">Choose YouTube channel</string>
+    <string name="youtube_choose_channel_desc">Select which channel to use with TetherPlay.</string>
+    <string name="youtube_auth_failed">Could not verify YouTube sign-in. Please try again.</string>
+    <string name="youtube_use_login_browse_title">Use account for Home &amp; browsing</string>
+    <string name="youtube_use_login_browse_summary">Send your YouTube session when loading the Home feed and browsing</string>
+    <string name="youtube_sync_subscriptions_title">Sync subscriptions with YouTube</string>
+    <string name="youtube_sync_subscriptions_summary">Automatically sync your subscribed channels with your YouTube account</string>
+    <string name="youtube_sync_now_title">Sync subscriptions now</string>
+    <string name="youtube_sync_now_summary">Fetch latest subscriptions from your YouTube account</string>
+    <string name="youtube_sync_in_progress">Syncing YouTube subscriptions…</string>
+    <string name="youtube_sync_complete">Synced %1$d YouTube subscriptions</string>
+    <string name="youtube_sync_failed">Subscription sync failed: %1$s</string>
+    <string name="youtube_sign_in_required_subscribe">Sign in to YouTube to subscribe or unsubscribe from channels</string>
+    <string name="youtube_subscriptions_signed_out_title">Sync Your YouTube Subscriptions</string>
+    <string name="youtube_subscriptions_signed_out_desc">Sign in with your YouTube account to view and manage your real YouTube subscriptions here.</string>
+    <string name="youtube_subscriptions_empty">No YouTube subscriptions found for this account. Pull down to refresh.</string>
+    <string name="youtube_subscribed_toast">Subscribed on YouTube</string>
+    <string name="youtube_unsubscribed_toast">Unsubscribed on YouTube</string>
+
+    <!-- Material You -->
+    <string name="dynamic_colors_key" translatable="false">dynamic_colors_key</string>
+    <string name="dynamic_colors_title">Material You dynamic colors</string>
+    <string name="dynamic_colors_summary">Adapt app colors to your Android wallpaper (Android 12+)</string>
+
+    <!-- Settings Keys (non-translatable) -->
+    <string name="youtube_account_pref_screen_key" translatable="false">youtube_account_pref_screen_key</string>
+    <string name="about_pref_key" translatable="false">about_pref_key</string>
+    <string name="faq_pref_key" translatable="false">faq_pref_key</string>
+    <string name="youtube_use_login_browse_key" translatable="false">youtube_use_login_browse_key</string>
+    <string name="youtube_sync_subscriptions_key" translatable="false">youtube_sync_subscriptions_key</string>
+
+    <!-- TetherPipe About Screen (Metroloop M3 Expressive Style) -->
+    <string name="about_arch_universal">UNIVERSAL</string>
+    <string name="about_developer_name">rpooi3</string>
+    <string name="about_developer_role">Developer</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_website">Website</string>
+    <string name="about_attribution_line">Built on NewPipe with Sign-In, Sync &amp; M3 Expressive UI inspired by Metroloop</string>
+    <string name="about_metroloop_title">Metroloop</string>
+    <string name="about_metroloop_subtitle">YouTube sign-in, sync &amp; Material 3 Expressive UI reference</string>
+    <string name="about_newpipe_title">NewPipe</string>
+    <string name="about_newpipe_subtitle">Upstream open-source video player</string>
+    <string name="about_metrolist_title">Metrolist Group</string>
+    <string name="about_metrolist_subtitle">InnerTube &amp; YouTube auth foundations</string>
+    <string name="about_licenses_title">Open-Source Licenses</string>
+    <string name="about_licenses_subtitle">GNU General Public License v3.0+</string>
+
+    <!-- TetherPipe FAQ -->
+    <string name="tetherpipe_about_description">TetherPlay is a streamlined Material 3 YouTube client built on open-source NewPipe with YouTube sign-in taken from Metrolist, personalized Home feed, and live YouTube subscription sync.</string>
+    <string name="tetherpipe_about_version">Version %1$s (%2$s)</string>
+    <string name="tetherpipe_about_credits_title">Open-Source Credits</string>
+    <string name="tetherpipe_about_credits_body">Built on NewPipe (GPL-3.0) with YouTube sign-in taken from Metrolist (GPL-3.0).</string>
+    <string name="tetherpipe_faq_q1">How does YouTube Sign-In work?</string>
+    <string name="tetherpipe_faq_a1">TetherPlay uses YouTube WebView sign-in (or manual Token sign-in) taken from Metrolist to store your YouTube session locally on your device. No credentials are sent to any third-party server — requests go directly to YouTube InnerTube APIs.</string>
+    <string name="tetherpipe_faq_q2">How do Subscriptions sync?</string>
+    <string name="tetherpipe_faq_a2">Subscriptions are fetched directly from your signed-in YouTube account via InnerTube (FEchannels). Subscribing or unsubscribing on any channel or video page updates your real YouTube account immediately.</string>
+    <string name="tetherpipe_faq_q3">How does the Home feed fetch recommendations?</string>
+    <string name="tetherpipe_faq_a3">Home fetches recommended YouTube videos via YouTube InnerTube. Sign in via the top-right profile menu for personalized Home recommendations, or browse recommended videos right away when signed out.</string>
+    <string name="tetherpipe_faq_q4">Where are other services like SoundCloud or PeerTube?</string>
+    <string name="tetherpipe_faq_a4">TetherPlay is focused exclusively on YouTube for a cleaner, faster interface without extra service clutter.</string>
+    <string name="tetherpipe_faq_q5">Can I customize the theme or Material You colors?</string>
+    <string name="tetherpipe_faq_a5">Yes! Go to Settings → Appearance to choose between Light, Dark, and Pure Black AMOLED YouTube-red Material 3 themes, or enable Material You dynamic wallpaper colors on Android 12+.</string>
+
+    <!-- v2.2.3 Profile Tab, Inline Home Search, Video Player Redesign & M3 Licenses -->
+    <string name="tab_profile">Profile</string>
+    <string name="profile_switch_account">Switch account</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_view_all">View all</string>
+    <string name="profile_library_section">Library</string>
+    <string name="profile_account_controls">Account &amp; Sync</string>
+    <string name="profile_history_empty">Videos you watch will appear here</string>
+    <string name="profile_bookmarks_title">My Playlists</string>
+    <string name="profile_bookmarks_subtitle">Saved &amp; local playlists</string>
+    <string name="profile_downloads_subtitle">Offline saved media</string>
+    <string name="profile_settings_subtitle">Theme, playback, downloads &amp; account</string>
+    <string name="profile_about_subtitle">Version, developer &amp; licenses</string>
+
+    <!-- Homepage Inline Search -->
+    <string name="home_search_hint">Search YouTube…</string>
+    <string name="home_previous_searches">Previous searches</string>
+    <string name="home_clear_searches">Clear</string>
+    <string name="home_search_no_history">No recent searches yet</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_videos">Videos</string>
+    <string name="home_filter_channels">Channels</string>
+    <string name="home_filter_playlists">Playlists</string>
+
+    <!-- Video Player Detail Cards -->
+    <string name="video_tap_to_expand">Tap to expand description</string>
+    <string name="video_comments_preview_empty">Tap to view comments</string>
+    <string name="video_like_label">Like</string>
+
+    <!-- M3 Licenses -->
+    <string name="licenses_app_license_section">Application License</string>
+    <string name="licenses_libraries_section">Open-Source Projects &amp; Libraries</string>
+    <string name="licenses_gpl3_title">GNU General Public License v3.0</string>
+    <string name="licenses_gpl3_summary">TetherPlay is free software licensed under GPL-3.0-or-later. Tap to read full terms.</string>
+    <string name="licenses_view_full_gpl">View License</string>
+
+    <!-- Redesigned History Page -->
+    <string name="history_recently_watched">Recent</string>
+    <string name="history_most_played">Most played</string>
+    <string name="history_clear_action">Clear</string>
+    <string name="history_filter_last_played">Last Played</string>
+    <string name="history_filter_most_played">Most Played</string>
+
+    <!-- Additional v2.2.3 UI Strings -->
+    <string name="back">Back</string>
+    <string name="home_search_filter_videos">Videos</string>
+    <string name="home_search_filter_channels">Channels</string>
+    <string name="home_search_filter_playlists">Playlists</string>
+    <string name="home_previous_searches_title">Previous searches</string>
+    <string name="home_search_suggestions_title">Suggestions</string>
+    <string name="home_previous_searches_empty">No previous searches yet</string>
+
+    <string name="profile_guest_name">Guest</string>
+    <string name="profile_guest_subtitle">Sign in for personalized Home &amp; subscriptions</string>
+    <string name="profile_sign_out_button">Sign out</string>
+    <string name="profile_account_section_title">YouTube Account &amp; Sync</string>
+    <string name="profile_sync_now_title">Sync Subscriptions Now</string>
+    <string name="profile_library_section_title">Library</string>
+    <string name="profile_liked_videos_title">Liked videos</string>
+    <string name="liked_videos_title">Liked videos</string>
+    <string name="liked_videos_empty">Videos you like will appear here</string>
+    <string name="liked_videos_empty_signed_out">Like any video to save it here, or sign in to YouTube to load your YouTube liked videos.</string>
+    <string name="video_liked_toast">Added to Liked videos</string>
+    <string name="video_disliked_toast">Disliked video</string>
+    <string name="video_rating_removed_toast">Removed rating</string>
+    <string name="video_unlike_action">Remove from Liked videos</string>
+    <string name="youtube_account_signed_in_badge">Signed in</string>
+    <string name="youtube_token_logged_in_title">View or edit login token</string>
+    <string name="youtube_token_logged_in_summary">Tap to inspect, copy, or update your token</string>
+    <string name="settings_category_about_title">About TetherPlay</string>
+
+    <string name="player_description_card_title">Description</string>
+    <string name="player_description_more">…more</string>
+    <string name="player_comments_card_title">Comments</string>
+    <string name="player_comments_preview_hint">Tap to view comments</string>
+
+    <string name="licenses_screen_title">Open-Source Licenses</string>
+    <string name="licenses_app_license_heading">APPLICATION LICENSE</string>
+    <string name="licenses_gpl_name">GNU General Public License v3.0+</string>
+    <string name="licenses_app_license_body">TetherPlay is free, open-source software licensed under the GNU General Public License v3.0 or later. Built upon NewPipe with YouTube InnerTube auth and Material 3 Expressive design inspired by Metroloop, LiTube, and Metrolist.</string>
+    <string name="licenses_read_full_gpl">Read full license</string>
+    <string name="licenses_libraries_heading">OPEN-SOURCE PROJECTS &amp; LIBRARIES</string>
+    <string name="licenses_open_website">Open website</string>
+
+    <!-- LiTube credit & Shorts / Home recommendation / Profile Settings-style strings -->
+    <string name="about_litube_title">LiTube</string>
+    <string name="about_litube_subtitle">Mini-player, popup player, video controls &amp; Shorts inspiration</string>
+    <string name="tab_shorts">Shorts</string>
+    <string name="shorts_empty">No Shorts available right now</string>
+    <string name="shorts_loading">Loading Shorts…</string>
+    <string name="shorts_error">Could not load Shorts. Tap to retry.</string>
+    <string name="shorts_open_full_player">Open in full player</string>
+    <string name="shorts_comments">Comments</string>
+    <string name="home_dont_recommend_channel">Don\'t recommend channel</string>
+    <string name="home_remove_video">Remove video</string>
+    <string name="home_dont_recommend_confirm_title">Are you sure?</string>
+    <string name="home_dont_recommend_confirm_message">Videos from %1$s will no longer be recommended on your Home feed.</string>
+    <string name="home_dont_recommend_confirm_action">Don\'t recommend</string>
+    <string name="home_channel_hidden_toast">Won\'t recommend %1$s</string>
+    <string name="home_removed_video_toast">Removed %1$s from your recommendation</string>
+    <string name="profile_bookmarks_summary">Saved playlists &amp; bookmarked collections</string>
+    <string name="profile_liked_videos_summary">Videos you liked locally or on YouTube</string>
+    <string name="profile_downloads_summary">Offline videos &amp; audio files</string>
+    <string name="profile_history_summary">Recently watched videos &amp; searches</string>
+    <string name="mini_player_expand">Expand mini-player</string>
+    <string name="mini_player_restore">Restore video player</string>
+    <string name="previous_track">Previous</string>
+    <string name="next_track">Next</string>
+    <string name="player_repeat_mode">Repeat mode</string>
+</resources>
