@@ -406,6 +406,79 @@ public final class NavigationHelper {
         void run(VideoDetailFragment detailFragment);
     }
 
+    public static boolean isShortUrl(@Nullable final String url) {
+        if (url == null) {
+            return false;
+        }
+        return url.contains("/shorts/");
+    }
+
+    @Nullable
+    public static String extractYouTubeVideoId(@Nullable final String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        final int shortsIdx = url.indexOf("/shorts/");
+        if (shortsIdx >= 0) {
+            String rest = url.substring(shortsIdx + "/shorts/".length());
+            final int end = findIdEnd(rest);
+            rest = rest.substring(0, end);
+            if (rest.length() >= 11) {
+                return rest.substring(0, 11);
+            }
+        }
+        final int vIdx = url.indexOf("v=");
+        if (vIdx >= 0) {
+            String rest = url.substring(vIdx + 2);
+            final int end = findIdEnd(rest);
+            rest = rest.substring(0, end);
+            if (rest.length() >= 11) {
+                return rest.substring(0, 11);
+            }
+        }
+        final int shortDomainIdx = url.indexOf("youtu.be/");
+        if (shortDomainIdx >= 0) {
+            String rest = url.substring(shortDomainIdx + "youtu.be/".length());
+            final int end = findIdEnd(rest);
+            rest = rest.substring(0, end);
+            if (rest.length() >= 11) {
+                return rest.substring(0, 11);
+            }
+        }
+        return null;
+    }
+
+    private static int findIdEnd(@NonNull final String s) {
+        int end = s.length();
+        for (int i = 0; i < s.length(); i++) {
+            final char c = s.charAt(i);
+            if (c == '?' || c == '&' || c == '/' || c == '#') {
+                end = i;
+                break;
+            }
+        }
+        return end;
+    }
+
+    public static void openShortsScreen(@NonNull final Context context,
+                                        @NonNull final FragmentManager fragmentManager,
+                                        @NonNull final String videoId,
+                                        @Nullable final String title,
+                                        @Nullable final String author,
+                                        @Nullable final String channelUrl,
+                                        @Nullable final String thumbnailUrl) {
+        // Hide any expanded main watch sheet before entering the Shorts screen
+        context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_HIDE_MAIN_PLAYER)
+                .setPackage(context.getPackageName()));
+        final com.rpooi3.tetherpipe.shorts.YouTubeShortsFragment shortsFragment =
+                com.rpooi3.tetherpipe.shorts.YouTubeShortsFragment.newInstance(
+                        videoId, title, author, channelUrl, thumbnailUrl);
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, shortsFragment)
+                .addToBackStack(null)
+                .commit();
+    }
+
     public static void openVideoDetailFragment(@NonNull final Context context,
                                                @NonNull final FragmentManager fragmentManager,
                                                final int serviceId,
@@ -413,6 +486,24 @@ public final class NavigationHelper {
                                                @NonNull final String title,
                                                @Nullable final PlayQueue playQueue,
                                                final boolean switchingPlayers) {
+        if (!switchingPlayers && playQueue == null && isShortUrl(url)) {
+            final String videoId = extractYouTubeVideoId(url);
+            if (videoId != null) {
+                openShortsScreen(context, fragmentManager, videoId, title, null, null, null);
+                return;
+            }
+        }
+        openVideoDetailFragmentForced(
+                context, fragmentManager, serviceId, url, title, playQueue, switchingPlayers);
+    }
+
+    public static void openVideoDetailFragmentForced(@NonNull final Context context,
+                                                     @NonNull final FragmentManager fragmentManager,
+                                                     final int serviceId,
+                                                     @Nullable final String url,
+                                                     @NonNull final String title,
+                                                     @Nullable final PlayQueue playQueue,
+                                                     final boolean switchingPlayers) {
 
         final boolean autoPlay;
         @Nullable final PlayerType playerType = PlayerHolder.getInstance().getType();

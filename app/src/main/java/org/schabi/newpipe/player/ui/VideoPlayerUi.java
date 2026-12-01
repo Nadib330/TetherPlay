@@ -116,7 +116,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     //////////////////////////////////////////////////////////////////////////*/
 
     protected PlayerBinding binding;
-    private final Handler controlsVisibilityHandler = new Handler(Looper.getMainLooper());
+    protected final Handler controlsVisibilityHandler = new Handler(Looper.getMainLooper());
     @Nullable
     private SurfaceHolderCallback surfaceHolderCallback;
     boolean surfaceIsSetup = false;
@@ -228,7 +228,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         binding.playPauseButton.setOnClickListener(makeOnClickListener(player::playPause));
         binding.playPreviousButton.setOnClickListener(makeOnClickListener(player::playPrevious));
-        binding.playNextButton.setOnClickListener(makeOnClickListener(player::playNext));
+        binding.playNextButton.setOnClickListener(makeOnClickListener(player::playNextOrRelated));
 
         binding.moreOptionsButton.setOnClickListener(
                 makeOnClickListener(this::onMoreOptionsClicked));
@@ -260,6 +260,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             }
         }));
         binding.switchMute.setOnClickListener(makeOnClickListener(player::toggleMute));
+        binding.liTubeChapterChipPill.setOnClickListener(makeOnClickListener(this::openLiTubeChaptersSheet));
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, (view, windowInsets) -> {
             final Insets cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
@@ -321,6 +322,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.openInBrowser.setOnClickListener(null);
         binding.playerCloseButton.setOnClickListener(null);
         binding.switchMute.setOnClickListener(null);
+        binding.liTubeChapterChipPill.setOnClickListener(null);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, null);
 
@@ -566,6 +568,71 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             binding.playbackSeekBar.setProgress(currentProgress);
         }
         binding.playbackCurrentTime.setText(getTimeString(currentProgress));
+        updateChapterChip(currentProgress);
+    }
+
+    protected void updateChapterChip(final long currentProgressMs) {
+        final boolean showChipPref = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(context)
+                .getBoolean("litube_show_chapters_chip_key", true);
+        if (!showChipPref || currentChapters == null || currentChapters.isEmpty()) {
+            binding.liTubeChapterChip.setVisibility(View.GONE);
+            binding.liTubeBottomBarSpacer.setVisibility(View.VISIBLE);
+            return;
+        }
+        binding.liTubeChapterChip.setVisibility(View.VISIBLE);
+        binding.liTubeBottomBarSpacer.setVisibility(View.GONE);
+        final int idx = com.rpooi3.tetherpipe.player.LiTubeChaptersSheet
+                .chapterIndexAt(currentChapters, currentProgressMs);
+        String label = context.getString(R.string.chapters);
+        if (idx >= 0 && idx < currentChapters.size()) {
+            final String segTitle = currentChapters.get(idx).getTitle();
+            if (segTitle != null && !segTitle.trim().isEmpty()) {
+                label = segTitle;
+            }
+        }
+        if (!label.contentEquals(binding.liTubeChapterChipText.getText())) {
+            binding.liTubeChapterChipText.setText(label);
+        }
+    }
+
+    @Nullable
+    protected android.app.Activity resolveHostActivity() {
+        return com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet
+                .findActivity(null, binding.getRoot());
+    }
+
+    protected void openLiTubeChaptersSheet() {
+        if (currentChapters == null || currentChapters.isEmpty()) {
+            return;
+        }
+        final long durationSec = player.getCurrentStreamInfo()
+                .map(StreamInfo::getDuration)
+                .orElse(0L);
+        final String fallbackThumb = player.getCurrentStreamInfo()
+                .map(info -> !info.getThumbnails().isEmpty()
+                        ? info.getThumbnails().get(0).getUrl() : null)
+                .orElse(null);
+        final long posMs = player.getExoPlayer() != null
+                ? player.getExoPlayer().getCurrentPosition() : 0L;
+
+        isSomePopupMenuVisible = true;
+        com.rpooi3.tetherpipe.player.LiTubeChaptersSheet.show(
+                resolveHostActivity(),
+                binding.liTubeChapterChipPill,
+                currentChapters,
+                durationSec,
+                posMs,
+                fallbackThumb,
+                targetMs -> {
+                    player.seekTo(targetMs);
+                    return kotlin.Unit.INSTANCE;
+                },
+                () -> {
+                    isSomePopupMenuVisible = false;
+                    showControlsThenHide();
+                    return kotlin.Unit.INSTANCE;
+                });
     }
 
     /**
@@ -788,13 +855,18 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             return;
         }
 
-        final boolean showPrev = playQueue.getIndex() != 0;
-        final boolean showNext = playQueue.getIndex() + 1 != playQueue.getStreams().size();
+        // LiTube-style CenterControls: always keep Previous & Next visible flanking Play/Pause,
+        // crisp white when available and softly dimmed when disabled.
+        final boolean hasPrev = player.hasPreviousStream();
+        final boolean hasNext = player.hasNextStream();
 
-        binding.playPreviousButton.setVisibility(showPrev ? View.VISIBLE : View.INVISIBLE);
-        binding.playPreviousButton.setAlpha(showPrev ? 1.0f : 0.0f);
-        binding.playNextButton.setVisibility(showNext ? View.VISIBLE : View.INVISIBLE);
-        binding.playNextButton.setAlpha(showNext ? 1.0f : 0.0f);
+        binding.playPreviousButton.setVisibility(View.VISIBLE);
+        binding.playPreviousButton.setEnabled(hasPrev);
+        binding.playPreviousButton.setAlpha(hasPrev ? 0.92f : 0.35f);
+
+        binding.playNextButton.setVisibility(View.VISIBLE);
+        binding.playNextButton.setEnabled(hasNext);
+        binding.playNextButton.setAlpha(hasNext ? 0.92f : 0.35f);
     }
 
     protected void showSystemUIPartially() {
@@ -965,20 +1037,34 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             return;
         }
 
-        if (!show || playQueue.getIndex() > 0) {
-            animate(
-                    binding.playPreviousButton,
-                    show,
-                    duration,
-                    AnimationType.SCALE_AND_ALPHA);
+        if (!show) {
+            animate(binding.playPreviousButton, false, duration, AnimationType.SCALE_AND_ALPHA);
+            animate(binding.playNextButton, false, duration, AnimationType.SCALE_AND_ALPHA);
+            return;
         }
-        if (!show || playQueue.getIndex() + 1 < playQueue.getStreams().size()) {
-            animate(
-                    binding.playNextButton,
-                    show,
-                    duration,
-                    AnimationType.SCALE_AND_ALPHA);
-        }
+
+        final boolean hasPrev = player.hasPreviousStream();
+        final boolean hasNext = player.hasNextStream();
+
+        binding.playPreviousButton.animate().cancel();
+        binding.playPreviousButton.setVisibility(View.VISIBLE);
+        binding.playPreviousButton.setEnabled(hasPrev);
+        binding.playPreviousButton.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(hasPrev ? 0.92f : 0.35f)
+                .setDuration(duration)
+                .start();
+
+        binding.playNextButton.animate().cancel();
+        binding.playNextButton.setVisibility(View.VISIBLE);
+        binding.playNextButton.setEnabled(hasNext);
+        binding.playNextButton.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(hasNext ? 0.92f : 0.35f)
+                .setDuration(duration)
+                .start();
     }
     //endregion
 
@@ -1096,6 +1182,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         ((ChaptersSeekBar) binding.playbackSeekBar)
                 .setChapters(currentChapters, info.getDuration());
         binding.currentChapterTitle.setVisibility(View.GONE);
+        final long posMs = player.getExoPlayer() != null
+                ? player.getExoPlayer().getCurrentPosition() : 0L;
+        updateChapterChip(posMs);
     }
 
     private void updateStreamRelatedViews() {
@@ -1586,16 +1675,18 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (DEBUG) {
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
-        final android.content.Context uiCtx = binding.getRoot().getContext();
+        final android.app.Activity hostActivity = resolveHostActivity();
         final java.util.List<com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem>
                 sheetItems = new java.util.ArrayList<>();
 
+        // --- Group 1: Playback (Quality, Speed, Audio, Captions, Chapters, Resize) ---
         final CharSequence qualityLabel = binding.qualityTextView.getText();
         if (qualityLabel != null && qualityLabel.length() > 0) {
             sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
                     R.drawable.ic_litube_settings,
                     context.getString(R.string.default_resolution_title),
                     qualityLabel.toString(),
+                    false,
                     () -> {
                         onQualityClicked();
                         return kotlin.Unit.INSTANCE;
@@ -1607,6 +1698,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 R.drawable.ic_play_arrow,
                 context.getString(R.string.playback_speed_control),
                 speedLabel != null ? speedLabel.toString() : "1x",
+                false,
                 () -> {
                     onPlaybackSpeedClicked();
                     return kotlin.Unit.INSTANCE;
@@ -1618,6 +1710,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     R.drawable.ic_headset,
                     context.getString(R.string.audio_track_present_in_video),
                     audioLabel.toString(),
+                    false,
                     () -> {
                         onAudioTracksClicked();
                         return kotlin.Unit.INSTANCE;
@@ -1630,27 +1723,42 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     R.drawable.ic_litube_subtitles_on,
                     context.getString(R.string.caption_setting_title),
                     captionLabel != null ? captionLabel.toString() : null,
+                    false,
                     () -> {
                         onCaptionClicked();
                         return kotlin.Unit.INSTANCE;
                     }));
         }
 
-        if (binding.segmentsButton.getVisibility() == View.VISIBLE) {
+        if (currentChapters != null && !currentChapters.isEmpty()) {
             sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
                     R.drawable.ic_menu_book,
                     context.getString(R.string.chapters),
-                    null,
+                    String.valueOf(currentChapters.size()),
+                    false,
                     () -> {
-                        binding.segmentsButton.performClick();
+                        openLiTubeChaptersSheet();
                         return kotlin.Unit.INSTANCE;
                     }));
         }
 
+        final CharSequence resizeLabel = binding.resizeTextView.getText();
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_litube_fullscreen,
+                context.getString(R.string.resize_fit),
+                resizeLabel != null ? resizeLabel.toString() : null,
+                false,
+                () -> {
+                    onResizeClicked();
+                    return kotlin.Unit.INSTANCE;
+                }));
+
+        // --- Group 2: Queue & Loop ---
         sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
                 R.drawable.ic_litube_queue,
                 context.getString(R.string.open_play_queue),
                 null,
+                true,
                 () -> {
                     if (binding.queueButton.getVisibility() == View.VISIBLE) {
                         binding.queueButton.performClick();
@@ -1660,29 +1768,69 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     return kotlin.Unit.INSTANCE;
                 }));
 
-        final CharSequence resizeLabel = binding.resizeTextView.getText();
-        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
-                R.drawable.ic_litube_fullscreen,
-                context.getString(R.string.resize_fit),
-                resizeLabel != null ? resizeLabel.toString() : null,
-                () -> {
-                    onResizeClicked();
-                    return kotlin.Unit.INSTANCE;
-                }));
+        if (hostActivity instanceof androidx.fragment.app.FragmentActivity) {
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_playlist_add,
+                    context.getString(R.string.add_to_playlist),
+                    null,
+                    false,
+                    () -> {
+                        org.schabi.newpipe.local.dialog.PlaylistDialog.showForPlayQueue(
+                                player,
+                                ((androidx.fragment.app.FragmentActivity) hostActivity)
+                                        .getSupportFragmentManager());
+                        return kotlin.Unit.INSTANCE;
+                    }));
+        }
 
+        final String repeatSummary = switch (player.getRepeatMode()) {
+            case com.google.android.exoplayer2.Player.REPEAT_MODE_ONE ->
+                    context.getString(R.string.player_repeat_one);
+            case com.google.android.exoplayer2.Player.REPEAT_MODE_ALL ->
+                    context.getString(R.string.player_repeat_all);
+            default -> context.getString(R.string.player_repeat_off);
+        };
         sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
                 R.drawable.ic_repeat,
                 context.getString(R.string.player_repeat_mode),
-                null,
+                repeatSummary,
+                false,
                 () -> {
                     onRepeatClicked();
                     return kotlin.Unit.INSTANCE;
                 }));
 
+        // --- Group 3: Popup, Background, Mute, Share, Browser ---
+        if (this instanceof MainPlayerUi && hostActivity != null && player.getPlayQueue() != null) {
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_picture_in_picture,
+                    context.getString(R.string.controls_popup_title),
+                    null,
+                    true,
+                    () -> {
+                        player.setRecovery();
+                        org.schabi.newpipe.util.NavigationHelper.playOnPopupPlayer(
+                                hostActivity, player.getPlayQueue(), true);
+                        return kotlin.Unit.INSTANCE;
+                    }));
+            sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                    R.drawable.ic_headset,
+                    context.getString(R.string.controls_background_title),
+                    null,
+                    false,
+                    () -> {
+                        player.setRecovery();
+                        org.schabi.newpipe.util.NavigationHelper.playOnBackgroundPlayer(
+                                hostActivity, player.getPlayQueue(), true);
+                        return kotlin.Unit.INSTANCE;
+                    }));
+        }
+
         sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
                 player.isMuted() ? R.drawable.ic_volume_off : R.drawable.ic_volume_up,
                 context.getString(player.isMuted() ? R.string.unmute : R.string.mute),
                 null,
+                false,
                 () -> {
                     player.toggleMute();
                     return kotlin.Unit.INSTANCE;
@@ -1692,6 +1840,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 R.drawable.ic_share,
                 context.getString(R.string.share),
                 null,
+                false,
                 () -> {
                     binding.share.performClick();
                     return kotlin.Unit.INSTANCE;
@@ -1701,14 +1850,37 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 R.drawable.ic_language,
                 context.getString(R.string.open_in_browser),
                 null,
+                false,
                 () -> {
                     onOpenInBrowserClicked();
                     return kotlin.Unit.INSTANCE;
                 }));
 
+        // --- Group 4: Video Info (LiTube InfoDialog) ---
+        sheetItems.add(new com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.ActionItem(
+                R.drawable.ic_info_outline,
+                context.getString(R.string.player_video_info_title),
+                null,
+                true,
+                () -> {
+                    final StreamInfo info = player.getCurrentStreamInfo().orElse(null);
+                    com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.showVideoInfoDialog(
+                            hostActivity,
+                            binding.moreOptionsButton,
+                            info != null ? info.getName() : binding.titleTextView.getText().toString(),
+                            info != null ? info.getUploaderName() : binding.channelTextView.getText().toString(),
+                            info != null ? info.getId() : null,
+                            qualityLabel != null ? qualityLabel.toString() : null,
+                            audioLabel != null ? audioLabel.toString() : null,
+                            speedLabel != null ? speedLabel.toString() : "1x",
+                            info != null ? info.getOriginalUrl() : player.getVideoUrl());
+                    return kotlin.Unit.INSTANCE;
+                }));
+
         isSomePopupMenuVisible = true;
         com.rpooi3.tetherpipe.player.LiTubePlayerSettingsSheet.show(
-                uiCtx,
+                hostActivity,
+                binding.moreOptionsButton,
                 sheetItems,
                 () -> {
                     isSomePopupMenuVisible = false;
@@ -1791,6 +1963,45 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
             surfaceIsSetup = true;
         }
+    }
+
+    /**
+     * Force-reattaches this UI's {@link android.view.SurfaceView} to ExoPlayer after another
+     * surface (such as the floating LiTube mini-player's TextureView) temporarily took over
+     * video output. Prevents the watch screen video frame from remaining frozen while audio
+     * continues playing.
+     */
+    public void reattachVideoSurface() {
+        final ExoPlayer exo = player.getExoPlayer();
+        if (exo == null || binding == null || binding.getRoot().getParent() == null) {
+            return;
+        }
+        clearVideoSurface();
+
+        binding.surfaceView.setVisibility(View.VISIBLE);
+        if (player.getCurrentState() != Player.STATE_COMPLETED) {
+            binding.endScreen.setVisibility(View.GONE);
+        }
+
+        surfaceHolderCallback = new SurfaceHolderCallback(context, exo);
+        binding.surfaceView.getHolder().addCallback(surfaceHolderCallback);
+
+        if (binding.surfaceView.getHolder().getSurface() != null
+                && binding.surfaceView.getHolder().getSurface().isValid()) {
+            exo.setVideoSurfaceHolder(binding.surfaceView.getHolder());
+            binding.surfaceView.requestLayout();
+        } else {
+            binding.surfaceView.post(() -> {
+                final ExoPlayer postedExo = player.getExoPlayer();
+                if (postedExo != null && binding != null
+                        && binding.surfaceView.getHolder().getSurface() != null
+                        && binding.surfaceView.getHolder().getSurface().isValid()) {
+                    postedExo.setVideoSurfaceHolder(binding.surfaceView.getHolder());
+                    binding.surfaceView.requestLayout();
+                }
+            });
+        }
+        surfaceIsSetup = true;
     }
 
     private void clearVideoSurface() {

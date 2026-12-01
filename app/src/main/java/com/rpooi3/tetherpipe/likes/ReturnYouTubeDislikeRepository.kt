@@ -58,7 +58,7 @@ object ReturnYouTubeDislikeRepository {
         val request = Request.Builder()
             .url(ENDPOINT + videoId)
             .header("Accept", "application/json")
-            .header("User-Agent", "TetherPlay/2.3.1")
+            .header("User-Agent", "TetherPlay/2.3.2")
             .get()
             .build()
 

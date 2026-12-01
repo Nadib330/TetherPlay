@@ -1,6 +1,6 @@
 /*
- * SPDX-FileCopyrightText: 2026 TetherPipe contributors
- * Vertical Shorts architecture inspired by LiTube (https://github.com/HydeYYHH/litube)
+ * SPDX-FileCopyrightText: 2026 TetherPlay contributors
+ * Vertical Shorts architecture & preloading inspired by LiTube (https://github.com/HydeYYHH/litube)
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -16,17 +16,20 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import coil3.load
+import com.google.android.exoplayer2.DefaultLoadControl
 import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.MediaItem
 import com.google.android.exoplayer2.Player
 import com.google.android.exoplayer2.source.MergingMediaSource
 import com.google.android.exoplayer2.source.ProgressiveMediaSource
 import com.google.android.exoplayer2.ui.AspectRatioFrameLayout
-import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
+import com.google.android.exoplayer2.upstream.DataSource
 import com.google.android.exoplayer2.video.VideoSize
 import com.google.android.material.button.MaterialButton
 import com.rpooi3.tetherpipe.auth.YouTubeAuthManager
@@ -45,7 +48,6 @@ import org.schabi.newpipe.BaseFragment
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.ThemeHelper
@@ -53,6 +55,33 @@ import org.schabi.newpipe.util.external_communication.ShareUtils
 import java.util.concurrent.ConcurrentHashMap
 
 class YouTubeShortsFragment : BaseFragment() {
+
+    companion object {
+        private const val ARG_INITIAL_VIDEO_ID = "initial_video_id"
+        private const val ARG_INITIAL_TITLE = "initial_title"
+        private const val ARG_INITIAL_AUTHOR = "initial_author"
+        private const val ARG_INITIAL_CHANNEL_URL = "initial_channel_url"
+        private const val ARG_INITIAL_THUMBNAIL_URL = "initial_thumbnail_url"
+
+        @JvmStatic
+        fun newInstance(
+            videoId: String,
+            title: String? = null,
+            author: String? = null,
+            channelUrl: String? = null,
+            thumbnailUrl: String? = null
+        ): YouTubeShortsFragment {
+            return YouTubeShortsFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_INITIAL_VIDEO_ID, videoId)
+                    putString(ARG_INITIAL_TITLE, title.orEmpty())
+                    putString(ARG_INITIAL_AUTHOR, author.orEmpty())
+                    putString(ARG_INITIAL_CHANNEL_URL, channelUrl.orEmpty())
+                    putString(ARG_INITIAL_THUMBNAIL_URL, thumbnailUrl.orEmpty())
+                }
+            }
+        }
+    }
 
     private data class ShortPageModel(
         val videoId: String,
@@ -63,6 +92,7 @@ class YouTubeShortsFragment : BaseFragment() {
         var authorAvatarUrl: String,
         var likeCount: Long = -1L,
         var dislikeCount: Long = -1L,
+        var commentCount: Int = -1,
         var hydrated: Boolean = false
     )
 
@@ -73,20 +103,26 @@ class YouTubeShortsFragment : BaseFragment() {
     )
 
     private lateinit var pager: ViewPager2
+    private lateinit var backBtn: View
     private lateinit var loadingView: View
     private lateinit var errorView: View
     private lateinit var retryBtn: MaterialButton
 
     private val items = mutableListOf<ShortPageModel>()
     private val resolvedCache = ConcurrentHashMap<String, ResolvedShortMedia>()
+    private val inflightResolves = ConcurrentHashMap.newKeySet<String>()
     private val seenVideoIds = HashSet<String>()
     private var nextContinuation: String? = null
     private var isLoadingFeed = false
     private var currentPosition = 0
+    private var isStandaloneMode = false
     private var isTabActive = false
 
     private var exoPlayer: ExoPlayer? = null
+    private var cacheDataSourceFactory: DataSource.Factory? = null
     private var attachedTextureView: TextureView? = null
+    private var activeVideoId: String? = null
+    private var userPausedCurrent = false
     private var currentStreamDisposable: Disposable? = null
     private val disposables = CompositeDisposable()
 
@@ -94,23 +130,41 @@ class YouTubeShortsFragment : BaseFragment() {
 
     private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
+            if (position == currentPosition && activeVideoId == items.getOrNull(position)?.videoId) {
+                return
+            }
             currentPosition = position
-            if (isTabActive && isResumed) {
+            userPausedCurrent = false
+            if (isScreenActive()) {
                 playAtPosition(position)
             }
-            if (position >= items.size - 3 && !isLoadingFeed) {
+            if (position >= items.size - 4 && !isLoadingFeed) {
                 loadShortsFeed(loadMore = true)
             }
         }
 
         override fun onPageScrollStateChanged(state: Int) {
-            if (state == ViewPager2.SCROLL_STATE_DRAGGING) {
-                exoPlayer?.playWhenReady = false
-            } else if (state == ViewPager2.SCROLL_STATE_IDLE && isTabActive && isResumed) {
-                playAtPosition(currentPosition)
+            when (state) {
+                ViewPager2.SCROLL_STATE_DRAGGING -> {
+                    exoPlayer?.playWhenReady = false
+                }
+                ViewPager2.SCROLL_STATE_IDLE -> {
+                    if (!isScreenActive() || currentPosition !in items.indices) return
+                    val currentId = items[currentPosition].videoId
+                    // Only resume without tearing down if already loaded on this exact Short
+                    if (activeVideoId == currentId && exoPlayer != null) {
+                        if (!userPausedCurrent) {
+                            exoPlayer?.playWhenReady = true
+                        }
+                    } else {
+                        playAtPosition(currentPosition)
+                    }
+                }
             }
         }
     }
+
+    private fun isScreenActive(): Boolean = isAdded && isResumed && (isStandaloneMode || isTabActive)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -121,17 +175,71 @@ class YouTubeShortsFragment : BaseFragment() {
     override fun initViews(rootView: View, savedInstanceState: Bundle?) {
         super.initViews(rootView, savedInstanceState)
         pager = rootView.findViewById(R.id.shorts_pager)
+        backBtn = rootView.findViewById(R.id.shorts_back_btn)
         loadingView = rootView.findViewById(R.id.shorts_loading_state)
         errorView = rootView.findViewById(R.id.shorts_error_state)
         retryBtn = rootView.findViewById(R.id.shorts_retry_btn)
 
+        cacheDataSourceFactory = ShortsMediaCache.createCacheDataSourceFactory(requireContext())
+
+        val initialVideoId = arguments?.getString(ARG_INITIAL_VIDEO_ID)?.takeIf { it.isNotBlank() }
+        isStandaloneMode = initialVideoId != null
+        if (isStandaloneMode) {
+            isTabActive = true
+            backBtn.visibility = View.VISIBLE
+            ViewCompat.setOnApplyWindowInsetsListener(backBtn) { v, insets ->
+                val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+                val lp = v.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null) {
+                    lp.topMargin = top + (12 * resources.displayMetrics.density).toInt()
+                    v.layoutParams = lp
+                }
+                insets
+            }
+            backBtn.setOnClickListener {
+                pausePlayback()
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+            }
+        } else {
+            backBtn.visibility = View.GONE
+        }
+
         adapter = ShortsPagerAdapter()
         pager.adapter = adapter
         pager.offscreenPageLimit = 1
+        // Reduce RecyclerView prefetch churn on full-screen pages
+        (pager.getChildAt(0) as? RecyclerView)?.apply {
+            setItemViewCacheSize(2)
+            itemAnimator = null
+        }
         pager.registerOnPageChangeCallback(pageChangeCallback)
 
         retryBtn.setOnClickListener { loadShortsFeed(loadMore = false) }
         errorView.setOnClickListener { loadShortsFeed(loadMore = false) }
+
+        if (initialVideoId != null && seenVideoIds.add(initialVideoId)) {
+            val seedThumb = arguments?.getString(ARG_INITIAL_THUMBNAIL_URL)
+                ?.takeIf { it.isNotBlank() }
+                ?: "https://i.ytimg.com/vi/$initialVideoId/hq720.jpg"
+            items.add(
+                ShortPageModel(
+                    videoId = initialVideoId,
+                    title = arguments?.getString(ARG_INITIAL_TITLE).orEmpty(),
+                    author = arguments?.getString(ARG_INITIAL_AUTHOR).orEmpty(),
+                    channelUrl = arguments?.getString(ARG_INITIAL_CHANNEL_URL).orEmpty(),
+                    thumbnailUrl = seedThumb,
+                    authorAvatarUrl = ""
+                )
+            )
+            adapter.notifyItemInserted(0)
+            loadingView.visibility = View.GONE
+            errorView.visibility = View.GONE
+            pager.post {
+                if (isScreenActive()) {
+                    playAtPosition(0)
+                }
+            }
+        }
 
         loadShortsFeed(loadMore = false)
     }
@@ -139,11 +247,13 @@ class YouTubeShortsFragment : BaseFragment() {
     @Suppress("DEPRECATION")
     override fun setUserVisibleHint(isVisibleToUser: Boolean) {
         super.setUserVisibleHint(isVisibleToUser)
-        isTabActive = isVisibleToUser
+        if (!isStandaloneMode) {
+            isTabActive = isVisibleToUser
+        }
         if (!isAdded) return
-        if (isVisibleToUser && isResumed) {
+        if (isScreenActive()) {
             if (items.isNotEmpty()) {
-                playAtPosition(currentPosition)
+                resumeOrPlayCurrent()
             } else if (!isLoadingFeed) {
                 loadShortsFeed(loadMore = false)
             }
@@ -154,10 +264,12 @@ class YouTubeShortsFragment : BaseFragment() {
 
     override fun onResume() {
         super.onResume()
-        @Suppress("DEPRECATION")
-        isTabActive = userVisibleHint
-        if (isTabActive && items.isNotEmpty()) {
-            playAtPosition(currentPosition)
+        if (!isStandaloneMode) {
+            @Suppress("DEPRECATION")
+            isTabActive = userVisibleHint
+        }
+        if (isScreenActive() && items.isNotEmpty()) {
+            resumeOrPlayCurrent()
         }
     }
 
@@ -168,40 +280,69 @@ class YouTubeShortsFragment : BaseFragment() {
 
     override fun onDestroyView() {
         pager.unregisterOnPageChangeCallback(pageChangeCallback)
+        ShortsMediaCache.cancelAllPrefetches()
         releasePlayer()
         currentStreamDisposable?.dispose()
         disposables.clear()
         super.onDestroyView()
     }
 
+    private fun resumeOrPlayCurrent() {
+        if (currentPosition !in items.indices) return
+        val currentId = items[currentPosition].videoId
+        val player = exoPlayer
+        if (player != null && activeVideoId == currentId) {
+            findCurrentViewHolder()?.let { attachPlayerToHolder(player, it) }
+            if (!userPausedCurrent) {
+                player.playWhenReady = true
+            }
+        } else {
+            playAtPosition(currentPosition)
+        }
+    }
+
     private fun ensurePlayer(): ExoPlayer {
         exoPlayer?.let { return it }
-        val player = ExoPlayer.Builder(requireContext()).build().apply {
-            repeatMode = Player.REPEAT_MODE_ONE
-            addListener(object : Player.Listener {
-                override fun onRenderedFirstFrame() {
-                    findCurrentViewHolder()?.let { vh ->
-                        vh.thumbnail.animate().alpha(0f).setDuration(140).start()
-                        vh.bufferingSpinner.visibility = View.GONE
-                    }
-                }
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 2_500,
+                /* maxBufferMs = */ 12_000,
+                /* bufferForPlaybackMs = */ 450,
+                /* bufferForPlaybackAfterRebufferMs = */ 900
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
 
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    val vh = findCurrentViewHolder() ?: return
-                    vh.bufferingSpinner.visibility =
-                        if (playbackState == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
-                }
-
-                override fun onVideoSizeChanged(videoSize: VideoSize) {
-                    val vh = findCurrentViewHolder() ?: return
-                    if (videoSize.width > 0 && videoSize.height > 0) {
-                        val ratio = (videoSize.width.toFloat() * videoSize.pixelWidthHeightRatio) /
-                            videoSize.height.toFloat()
-                        vh.aspectFrame.setAspectRatio(ratio)
+        val player = ExoPlayer.Builder(requireContext())
+            .setLoadControl(loadControl)
+            .build()
+            .apply {
+                repeatMode = Player.REPEAT_MODE_ONE
+                addListener(object : Player.Listener {
+                    override fun onRenderedFirstFrame() {
+                        findCurrentViewHolder()?.let { vh ->
+                            vh.thumbnail.animate().alpha(0f).setDuration(110).start()
+                            vh.bufferingSpinner.visibility = View.GONE
+                        }
                     }
-                }
-            })
-        }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        val vh = findCurrentViewHolder() ?: return
+                        vh.bufferingSpinner.visibility =
+                            if (playbackState == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
+                    }
+
+                    override fun onVideoSizeChanged(videoSize: VideoSize) {
+                        val vh = findCurrentViewHolder() ?: return
+                        if (videoSize.width > 0 && videoSize.height > 0) {
+                            val ratio =
+                                (videoSize.width.toFloat() * videoSize.pixelWidthHeightRatio) /
+                                    videoSize.height.toFloat()
+                            vh.aspectFrame.setAspectRatio(ratio)
+                        }
+                    }
+                })
+            }
         exoPlayer = player
         return player
     }
@@ -213,6 +354,7 @@ class YouTubeShortsFragment : BaseFragment() {
     private fun releasePlayer() {
         attachedTextureView?.let { exoPlayer?.clearVideoTextureView(it) }
         attachedTextureView = null
+        activeVideoId = null
         exoPlayer?.release()
         exoPlayer = null
     }
@@ -257,8 +399,11 @@ class YouTubeShortsFragment : BaseFragment() {
                         adapter.notifyItemRangeInserted(startIndex, added.size)
                         loadingView.visibility = View.GONE
                         errorView.visibility = View.GONE
-                        if (startIndex == 0 && isTabActive && isResumed) {
+                        if (startIndex == 0 && isScreenActive()) {
                             pager.post { playAtPosition(0) }
+                        } else if (startIndex == 1 && isScreenActive()) {
+                            // Standalone mode just got its next Short — warm it immediately
+                            preloadUpcoming(1)
                         }
                     } else if (items.isEmpty()) {
                         loadingView.visibility = View.GONE
@@ -283,21 +428,33 @@ class YouTubeShortsFragment : BaseFragment() {
     private fun playAtPosition(position: Int) {
         if (!isAdded || position !in items.indices) return
         val model = items[position]
-        val player = ensurePlayer()
 
-        // Pause any previous stream immediately while switching
+        // Claim the pipe so speculative prefetch on this video yields immediately
+        ShortsMediaCache.claimVideo(model.videoId)
+
+        val player = ensurePlayer()
+        val vh = findCurrentViewHolder()
+
+        if (activeVideoId == model.videoId) {
+            if (vh != null) attachPlayerToHolder(player, vh)
+            if (!userPausedCurrent) player.playWhenReady = isScreenActive()
+            return
+        }
+
         currentStreamDisposable?.dispose()
+        activeVideoId = model.videoId
+        player.playWhenReady = false
         player.stop()
 
-        val vh = findCurrentViewHolder()
         if (vh != null) {
             attachPlayerToHolder(player, vh)
+            vh.thumbnail.animate().cancel()
             vh.thumbnail.alpha = 1f
             vh.bufferingSpinner.visibility = View.VISIBLE
             vh.centerFeedback.visibility = View.GONE
         }
 
-        // Hydrate dislike count via Return YouTube Dislike in parallel
+        // Hydrate dislike count via Return YouTube Dislike in background
         if (model.dislikeCount < 0L) {
             disposables.add(
                 ReturnYouTubeDislikeRepository.fetchVotesRx(model.videoId)
@@ -308,9 +465,8 @@ class YouTubeShortsFragment : BaseFragment() {
                             if (model.likeCount < 0L && votes.likes >= 0L) {
                                 model.likeCount = votes.likes
                             }
-                            if (position in items.indices) {
-                                findCurrentViewHolder()?.takeIf { currentPosition == position }
-                                    ?.bindMetadata(model)
+                            if (currentPosition == position) {
+                                findCurrentViewHolder()?.bindMetadata(model)
                             }
                         }
                     }, {})
@@ -319,40 +475,58 @@ class YouTubeShortsFragment : BaseFragment() {
 
         val cached = resolvedCache[model.videoId]
         if (cached != null) {
-            startExoPlayback(player, model, cached, position)
-            preloadNext(position + 1)
+            hydrateModelFromStreamInfo(model, cached.streamInfo)
+            findCurrentViewHolder()?.bindMetadata(model)
+            startExoPlayback(player, cached, position)
+            preloadUpcoming(position + 1)
             return
         }
 
         currentStreamDisposable = resolveShortSingle(model.videoId)
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ resolved ->
-                if (!isAdded || currentPosition != position || !isTabActive || !isResumed) return@subscribe
                 resolvedCache[model.videoId] = resolved
                 hydrateModelFromStreamInfo(model, resolved.streamInfo)
+                if (!isAdded || currentPosition != position || !isScreenActive()) return@subscribe
                 findCurrentViewHolder()?.bindMetadata(model)
-                startExoPlayback(player, model, resolved, position)
-                preloadNext(position + 1)
+                startExoPlayback(player, resolved, position)
+                preloadUpcoming(position + 1)
             }, {
                 if (!isAdded || currentPosition != position) return@subscribe
+                activeVideoId = null
                 findCurrentViewHolder()?.bufferingSpinner?.visibility = View.GONE
             })
     }
 
-    private fun preloadNext(nextPos: Int) {
-        if (nextPos !in items.indices) return
-        val nextId = items[nextPos].videoId
-        if (resolvedCache.containsKey(nextId)) return
-        disposables.add(
-            resolveShortSingle(nextId)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ resolved ->
-                    resolvedCache[nextId] = resolved
-                    if (nextPos in items.indices) {
-                        hydrateModelFromStreamInfo(items[nextPos], resolved.streamInfo)
-                    }
-                }, {})
-        )
+    private fun preloadUpcoming(nextPos: Int) {
+        val ctx = context?.applicationContext ?: return
+        // Pre-warm metadata + head bytes for nextPos, and metadata for nextPos + 1
+        for (offset in 0..1) {
+            val idx = nextPos + offset
+            if (idx !in items.indices) continue
+            val item = items[idx]
+            val existing = resolvedCache[item.videoId]
+            if (existing != null) {
+                if (offset == 0) {
+                    ShortsMediaCache.prefetchShort(ctx, item.videoId, existing.videoUrl, existing.audioUrl)
+                }
+                continue
+            }
+            if (!inflightResolves.add(item.videoId)) continue
+            disposables.add(
+                resolveShortSingle(item.videoId)
+                    .doFinally { inflightResolves.remove(item.videoId) }
+                    .subscribe({ resolved ->
+                        resolvedCache[item.videoId] = resolved
+                        hydrateModelFromStreamInfo(item, resolved.streamInfo)
+                        if (offset == 0 && activeVideoId != item.videoId) {
+                            ShortsMediaCache.prefetchShort(
+                                ctx, item.videoId, resolved.videoUrl, resolved.audioUrl
+                            )
+                        }
+                    }, {})
+            )
+        }
     }
 
     private fun resolveShortSingle(videoId: String): Single<ResolvedShortMedia> {
@@ -360,27 +534,45 @@ class YouTubeShortsFragment : BaseFragment() {
             val url = "https://www.youtube.com/watch?v=$videoId"
             val info = StreamInfo.getInfo(ServiceList.YouTube, url)
 
-            // Prefer progressive mp4 stream for fastest start; fall back to video-only + best audio
+            // Prefer hardware-friendly progressive MP4 (single HTTP stream, fastest first frame)
             val muxed = info.videoStreams
                 .filter { !it.content.isNullOrBlank() }
-                .sortedByDescending { it.resolution?.filter(Char::isDigit)?.toIntOrNull() ?: 0 }
+                .sortedWith(
+                    compareByDescending<org.schabi.newpipe.extractor.stream.VideoStream> {
+                        it.format?.suffix.equals("mp4", ignoreCase = true)
+                    }.thenBy {
+                        val h = it.resolution?.filter(Char::isDigit)?.toIntOrNull() ?: 720
+                        kotlin.math.abs(h - 720)
+                    }
+                )
                 .firstOrNull()
 
             if (muxed != null) {
                 ResolvedShortMedia(info, muxed.content, null)
             } else {
+                // Prefer H.264/MP4 capped near 720p (smooth hardware decode, no 4K/AV1 stall)
                 val videoOnly = info.videoOnlyStreams
                     .filter { !it.content.isNullOrBlank() }
-                    .sortedBy {
-                        val h = it.resolution?.filter(Char::isDigit)?.toIntOrNull() ?: 720
-                        kotlin.math.abs(h - 720)
-                    }
+                    .sortedWith(
+                        compareByDescending<org.schabi.newpipe.extractor.stream.VideoStream> {
+                            it.format?.suffix.equals("mp4", ignoreCase = true)
+                        }.thenBy {
+                            val h = it.resolution?.filter(Char::isDigit)?.toIntOrNull() ?: 720
+                            val penalty = if (h > 1080) 2000 else 0
+                            penalty + kotlin.math.abs(h - 720)
+                        }
+                    )
                     .firstOrNull()
                     ?: throw IllegalStateException("No playable stream for Short $videoId")
 
                 val audio = info.audioStreams
                     .filter { !it.content.isNullOrBlank() }
-                    .maxByOrNull { it.averageBitrate }
+                    .sortedWith(
+                        compareByDescending<org.schabi.newpipe.extractor.stream.AudioStream> {
+                            it.format?.suffix.equals("m4a", ignoreCase = true)
+                        }.thenByDescending { it.averageBitrate }
+                    )
+                    .firstOrNull()
 
                 ResolvedShortMedia(info, videoOnly.content, audio?.content)
             }
@@ -412,16 +604,16 @@ class YouTubeShortsFragment : BaseFragment() {
 
     private fun startExoPlayback(
         player: ExoPlayer,
-        model: ShortPageModel,
         resolved: ResolvedShortMedia,
         position: Int
     ) {
         val vh = findCurrentViewHolder() ?: return
         attachPlayerToHolder(player, vh)
 
-        val dsFactory = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36")
+        val dsFactory = cacheDataSourceFactory
+            ?: ShortsMediaCache.createCacheDataSourceFactory(requireContext()).also {
+                cacheDataSourceFactory = it
+            }
 
         val videoSource = ProgressiveMediaSource.Factory(dsFactory)
             .createMediaSource(MediaItem.fromUri(resolved.videoUrl))
@@ -436,7 +628,7 @@ class YouTubeShortsFragment : BaseFragment() {
 
         player.setMediaSource(mediaSource)
         player.prepare()
-        player.playWhenReady = isTabActive && isResumed && currentPosition == position
+        player.playWhenReady = isScreenActive() && currentPosition == position && !userPausedCurrent
     }
 
     private inner class ShortsPagerAdapter : RecyclerView.Adapter<ShortViewHolder>() {
@@ -477,10 +669,12 @@ class YouTubeShortsFragment : BaseFragment() {
         val dislikeCountView: TextView = view.findViewById(R.id.short_dislike_count)
 
         val commentsAction: View = view.findViewById(R.id.short_action_comments)
+        val commentsCountView: TextView = view.findViewById(R.id.short_comments_count)
         val shareAction: View = view.findViewById(R.id.short_action_share)
         val fullPlayerAction: View = view.findViewById(R.id.short_action_full_player)
 
         fun bind(model: ShortPageModel) {
+            thumbnail.animate().cancel()
             thumbnail.alpha = 1f
             thumbnail.load(model.thumbnailUrl)
             bufferingSpinner.visibility = View.GONE
@@ -490,6 +684,7 @@ class YouTubeShortsFragment : BaseFragment() {
             tapOverlay.setOnClickListener {
                 val player = exoPlayer ?: return@setOnClickListener
                 val nowPlaying = !player.playWhenReady
+                userPausedCurrent = !nowPlaying
                 player.playWhenReady = nowPlaying
                 centerIcon.setImageResource(
                     if (nowPlaying) R.drawable.ic_play_arrow else R.drawable.ic_pause
@@ -504,11 +699,12 @@ class YouTubeShortsFragment : BaseFragment() {
                     .start()
             }
 
+            // Fixed: always use requireActivity().supportFragmentManager (hosts R.id.fragment_holder)
             channelRow.setOnClickListener {
                 if (model.channelUrl.isNotBlank() && isAdded) {
                     pausePlayback()
                     NavigationHelper.openChannelFragment(
-                        parentFragmentManager,
+                        requireActivity().supportFragmentManager,
                         ServiceList.YouTube.serviceId,
                         model.channelUrl,
                         model.author
@@ -519,7 +715,6 @@ class YouTubeShortsFragment : BaseFragment() {
             subscribeBtn.setOnClickListener {
                 val ctx = context ?: return@setOnClickListener
                 if (model.channelUrl.isBlank()) return@setOnClickListener
-                val subMgr = SubscriptionManager(ctx)
                 disposables.add(
                     Completable.fromAction {
                         val channelId = YouTubeInnerTubeClient.extractChannelId(model.channelUrl)
@@ -539,10 +734,29 @@ class YouTubeShortsFragment : BaseFragment() {
             likeAction.setOnClickListener { toggleRating(model, LocalVideoRating.LIKE) }
             dislikeAction.setOnClickListener { toggleRating(model, LocalVideoRating.DISLIKE) }
 
-            val openFullDetail: (View) -> Unit = {
+            // LiTube-style in-place M3 Comments bottom sheet on the Shorts screen
+            commentsAction.setOnClickListener {
+                if (!isAdded) return@setOnClickListener
+                ShortsCommentsBottomSheet.show(
+                    activity = requireActivity(),
+                    videoId = model.videoId,
+                    onCountLoaded = { count ->
+                        model.commentCount = count
+                        if (bindingAdapterPosition != RecyclerView.NO_POSITION) {
+                            commentsCountView.text = Localization.shortCount(
+                                itemView.context, count.toLong()
+                            )
+                        }
+                    },
+                    onBeforeNavigateAway = { pausePlayback() }
+                )
+            }
+
+            // Explicit bypass so "Open in full player" still opens the full video detail screen
+            fullPlayerAction.setOnClickListener {
                 if (isAdded) {
                     pausePlayback()
-                    NavigationHelper.openVideoDetailFragment(
+                    NavigationHelper.openVideoDetailFragmentForced(
                         requireContext(),
                         requireActivity().supportFragmentManager,
                         ServiceList.YouTube.serviceId,
@@ -553,8 +767,6 @@ class YouTubeShortsFragment : BaseFragment() {
                     )
                 }
             }
-            commentsAction.setOnClickListener(openFullDetail)
-            fullPlayerAction.setOnClickListener(openFullDetail)
 
             shareAction.setOnClickListener {
                 val ctx = context ?: return@setOnClickListener
@@ -601,6 +813,11 @@ class YouTubeShortsFragment : BaseFragment() {
                 Localization.shortCount(ctx, model.dislikeCount + if (isDisliked) 1L else 0L)
             } else {
                 ""
+            }
+            commentsCountView.text = if (model.commentCount >= 0) {
+                Localization.shortCount(ctx, model.commentCount.toLong())
+            } else {
+                ctx.getString(R.string.shorts_comments)
             }
         }
 

@@ -420,7 +420,55 @@
                         android:visibility="gone"
                         tools:ignore="HardcodedText,RtlHardcoded,RtlSymmetry" />
 
+                    <!-- LiTube-style live ChapterEntryChip right next to the timestamp -->
+                    <LinearLayout
+                        android:id="@+id/liTubeChapterChip"
+                        android:layout_width="0dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <LinearLayout
+                            android:id="@+id/liTubeChapterChipPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="28dp"
+                            android:background="@drawable/bg_litube_chapter_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="6dp">
+
+                            <TextView
+                                android:id="@+id/liTubeChapterChipText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxWidth="170dp"
+                                android:maxLines="1"
+                                android:text="@string/chapters"
+                                android:textColor="@android:color/white"
+                                android:textSize="12sp" />
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_marginStart="2dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_chevron_right_m3"
+                                app:tint="@android:color/white" />
+                        </LinearLayout>
+                    </LinearLayout>
+
                     <Space
+                        android:id="@+id/liTubeBottomBarSpacer"
                         android:layout_width="0dp"
                         android:layout_height="1dp"
                         android:layout_weight="1" />

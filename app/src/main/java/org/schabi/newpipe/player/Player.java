@@ -1834,6 +1834,71 @@ public final class Player implements PlaybackListener, Listener {
         triggerProgressUpdate();
     }
 
+    @Nullable
+    public org.schabi.newpipe.extractor.stream.StreamInfoItem findNextRelatedStream() {
+        final StreamInfo info = getCurrentStreamInfo().orElse(null);
+        if (info == null || info.getRelatedItems() == null) {
+            return null;
+        }
+        final java.util.Set<String> seenUrls = new java.util.HashSet<>();
+        if (info.getOriginalUrl() != null) {
+            seenUrls.add(info.getOriginalUrl());
+        }
+        if (info.getUrl() != null) {
+            seenUrls.add(info.getUrl());
+        }
+        if (playQueue != null) {
+            for (final PlayQueueItem qItem : playQueue.getStreams()) {
+                if (qItem != null && qItem.getUrl() != null) {
+                    seenUrls.add(qItem.getUrl());
+                }
+            }
+        }
+        for (final org.schabi.newpipe.extractor.InfoItem item : info.getRelatedItems()) {
+            if (item instanceof org.schabi.newpipe.extractor.stream.StreamInfoItem) {
+                final org.schabi.newpipe.extractor.stream.StreamInfoItem streamItem =
+                        (org.schabi.newpipe.extractor.stream.StreamInfoItem) item;
+                final String itemUrl = streamItem.getUrl();
+                if (itemUrl != null && !itemUrl.isEmpty() && !seenUrls.contains(itemUrl)) {
+                    return streamItem;
+                }
+            }
+        }
+        return null;
+    }
+
+    public boolean hasPreviousStream() {
+        return playQueue != null && playQueue.getIndex() > 0;
+    }
+
+    public boolean hasNextStream() {
+        if (playQueue == null) {
+            return false;
+        }
+        return playQueue.getIndex() + 1 < playQueue.getStreams().size()
+                || findNextRelatedStream() != null;
+    }
+
+    public void playNextOrRelated() {
+        if (playQueue == null) {
+            return;
+        }
+        if (playQueue.getIndex() + 1 < playQueue.getStreams().size()) {
+            playNext();
+            return;
+        }
+        final org.schabi.newpipe.extractor.stream.StreamInfoItem nextRelated =
+                findNextRelatedStream();
+        if (nextRelated != null) {
+            saveStreamProgressState();
+            playQueue.append(
+                    new org.schabi.newpipe.player.playqueue.SinglePlayQueue(nextRelated)
+                            .getStreams());
+            playQueue.offsetIndex(+1);
+            triggerProgressUpdate();
+        }
+    }
+
     public void fastForward() {
         if (DEBUG) {
             Log.d(TAG, "fastRewind() called");

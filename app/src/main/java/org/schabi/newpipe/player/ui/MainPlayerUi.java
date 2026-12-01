@@ -988,6 +988,16 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                 .map(AppCompatActivity.class::cast);
     }
 
+    @Override
+    @Nullable
+    protected android.app.Activity resolveHostActivity() {
+        final AppCompatActivity parent = getParentActivity().orElse(null);
+        if (parent != null && !parent.isFinishing() && !parent.isDestroyed()) {
+            return parent;
+        }
+        return super.resolveHostActivity();
+    }
+
     public boolean isLandscape() {
         // DisplayMetrics from activity context knows about MultiWindow feature
         // while DisplayMetrics from app context doesn't

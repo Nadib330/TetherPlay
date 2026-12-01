@@ -63,7 +63,6 @@ class LiTubeMiniPlayerHost(
     private val handler = Handler(Looper.getMainLooper())
 
     private val card: FrameLayout = rootContainer.findViewById(R.id.litube_mini_card)
-    private val closeTarget: View = rootContainer.findViewById(R.id.litube_mini_close_target)
     private val thumbnail: ImageView = rootContainer.findViewById(R.id.litube_mini_thumbnail)
     private val aspectFrame: AspectRatioFrameLayout = rootContainer.findViewById(R.id.litube_mini_aspect_frame)
     private val textureView: TextureView = rootContainer.findViewById(R.id.litube_mini_texture_view)
@@ -165,7 +164,7 @@ class LiTubeMiniPlayerHost(
         }
         nextBtn.setOnClickListener {
             scheduleAutoHide()
-            boundPlayer?.playNext()
+            boundPlayer?.playNextOrRelated()
             syncPlaybackState()
         }
         playPauseBtn.setOnClickListener {
@@ -268,7 +267,6 @@ class LiTubeMiniPlayerHost(
         isShowing = false
         controlsVisible = false
         controlsLayer.visibility = View.GONE
-        closeTarget.visibility = View.GONE
         collapsedSide = null
         collapsedTab.visibility = View.GONE
         if (restoreMainSurface) {
@@ -302,9 +300,8 @@ class LiTubeMiniPlayerHost(
             )
         }
 
-        val queue = p.playQueue
-        val hasPrev = queue != null && queue.index > 0
-        val hasNext = queue != null && queue.index < queue.size() - 1
+        val hasPrev = p.hasPreviousStream()
+        val hasNext = p.hasNextStream()
         prevBtn.isEnabled = hasPrev
         prevBtn.alpha = if (hasPrev) 0.92f else 0.35f
         nextBtn.isEnabled = hasNext
@@ -483,27 +480,15 @@ class LiTubeMiniPlayerHost(
                     if (!dragging && hypot(dx, dy) > touchSlop) {
                         dragging = true
                         setControlsVisible(false)
-                        if (collapsedSide == null) {
-                            closeTarget.visibility = View.VISIBLE
-                            closeTarget.alpha = 0f
-                            closeTarget.animate().alpha(1f).setDuration(140).start()
-                        }
                     }
                     if (dragging) {
                         card.x = startCardX + dx
                         card.y = startCardY + dy
-                        val overClose = isCardOverCloseTarget()
-                        closeTarget.scaleX = if (overClose) 1.2f else 1f
-                        closeTarget.scaleY = if (overClose) 1.2f else 1f
                     }
                     true
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    closeTarget.visibility = View.GONE
-                    closeTarget.scaleX = 1f
-                    closeTarget.scaleY = 1f
-
                     if (scaling) {
                         scaling = false
                         snapCardAfterInteraction(0f, 0f)
@@ -519,13 +504,9 @@ class LiTubeMiniPlayerHost(
                         return@setOnTouchListener true
                     }
 
-                    if (isCardOverCloseTarget()) {
-                        dismissAnimated()
-                    } else {
-                        val dx = event.rawX - downRawX
-                        val dy = event.rawY - downRawY
-                        snapCardAfterInteraction(dx, dy)
-                    }
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    snapCardAfterInteraction(dx, dy)
                     dragging = false
                     true
                 }
@@ -533,17 +514,6 @@ class LiTubeMiniPlayerHost(
                 else -> false
             }
         }
-    }
-
-    private fun isCardOverCloseTarget(): Boolean {
-        if (!closeTarget.isVisible) return false
-        val cardCenterX = card.x + card.width / 2f
-        val cardCenterY = card.y + card.height / 2f
-        val pad = 28f * density
-        return cardCenterX >= closeTarget.x - pad &&
-            cardCenterX <= closeTarget.x + closeTarget.width + pad &&
-            cardCenterY >= closeTarget.y - pad &&
-            cardCenterY <= closeTarget.y + closeTarget.height + pad
     }
 
     private fun snapCardAfterInteraction(dx: Float, dy: Float) {

@@ -250,4 +250,51 @@
             app:singleLineTitle="false"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_litube_controls_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="litube_show_chapters_chip_key"
+            android:summary="@string/litube_show_chapters_chip_summary"
+            android:title="@string/litube_show_chapters_chip_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="litube_remember_speed_key"
+            android:summary="@string/litube_remember_speed_summary"
+            android:title="@string/litube_remember_speed_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="litube_remember_resize_key"
+            android:summary="@string/litube_remember_resize_summary"
+            android:title="@string/litube_remember_resize_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="litube_gesture_double_tap_seek_key"
+            android:summary="@string/litube_gesture_double_tap_seek_summary"
+            android:title="@string/litube_gesture_double_tap_seek_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="litube_gesture_long_press_speed_key"
+            android:summary="@string/litube_gesture_long_press_speed_summary"
+            android:title="@string/litube_gesture_long_press_speed_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
 </PreferenceScreen>

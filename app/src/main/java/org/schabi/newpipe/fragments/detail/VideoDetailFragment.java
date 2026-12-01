@@ -369,11 +369,16 @@ public final class VideoDetailFragment
             currentWorker.dispose();
         }
         restoreDefaultBrightness();
-        PreferenceManager.getDefaultSharedPreferences(requireContext())
-                .edit()
-                .putString(getString(R.string.stream_info_selected_tab_key),
-                        pageAdapter.getItemTitle(binding.viewPager.getCurrentItem()))
-                .apply();
+        if (pageAdapter != null && pageAdapter.getCount() > 0) {
+            final int currentItem = binding.viewPager.getCurrentItem();
+            if (currentItem >= 0 && currentItem < pageAdapter.getCount()) {
+                PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        .edit()
+                        .putString(getString(R.string.stream_info_selected_tab_key),
+                                pageAdapter.getItemTitle(currentItem))
+                        .apply();
+            }
+        }
     }
 
     @Override
@@ -813,21 +818,16 @@ public final class VideoDetailFragment
 
         if (binding.detailDescriptionPreviewCard != null) {
             binding.detailDescriptionPreviewCard.setOnClickListener(v -> {
-                final int pos = pageAdapter.getItemPositionByTitle(DESCRIPTION_TAB_TAG);
-                if (pos >= 0 && pos < pageAdapter.getCount()) {
-                    binding.viewPager.setCurrentItem(pos, true);
+                if (currentInfo != null && activity != null) {
+                    com.rpooi3.tetherpipe.player.VideoDescriptionBottomSheet.show(
+                            activity, currentInfo);
                 } else {
                     toggleTitleAndSecondaryControls();
                 }
             });
         }
         if (binding.detailCommentsPreviewCard != null) {
-            binding.detailCommentsPreviewCard.setOnClickListener(v -> {
-                final int pos = pageAdapter.getItemPositionByTitle(COMMENTS_TAB_TAG);
-                if (pos >= 0 && pos < pageAdapter.getCount()) {
-                    binding.viewPager.setCurrentItem(pos, true);
-                }
-            });
+            binding.detailCommentsPreviewCard.setOnClickListener(v -> openCommentsBottomSheet());
         }
         if (binding.detailLikeButton != null) {
             binding.detailLikeButton.setOnClickListener(v -> toggleVideoRating(true));
@@ -1093,21 +1093,41 @@ public final class VideoDetailFragment
     // Tabs
     //////////////////////////////////////////////////////////////////////////*/
 
-    private void initTabs() {
-        if (pageAdapter.getCount() != 0) {
-            selectedTabTag = pageAdapter.getItemTitle(binding.viewPager.getCurrentItem());
+    private void openCommentsBottomSheet() {
+        if (!isAdded() || activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
         }
+        final String targetUrl = (currentInfo != null && !isEmpty(currentInfo.getOriginalUrl()))
+                ? currentInfo.getOriginalUrl()
+                : url;
+        if (isEmpty(targetUrl)) {
+            return;
+        }
+        com.rpooi3.tetherpipe.shorts.ShortsCommentsBottomSheet.showForStream(
+                activity,
+                serviceId,
+                targetUrl,
+                count -> {
+                    if (isAdded() && binding != null
+                            && binding.detailCommentsPreviewSubtitle != null
+                            && count != null && count >= 0) {
+                        binding.detailCommentsPreviewSubtitle.setText(
+                                getString(R.string.comments_count_format,
+                                        Localization.shortCount(activity, count.longValue())));
+                    }
+                    return kotlin.Unit.INSTANCE;
+                },
+                null
+        );
+    }
+
+    private void initTabs() {
         pageAdapter.clearAllItems();
         tabIcons.clear();
         tabContentDescriptions.clear();
 
-        if (shouldShowComments()) {
-            pageAdapter.addFragment(
-                    CommentsFragment.getInstance(serviceId, url, title), COMMENTS_TAB_TAG);
-            tabIcons.add(R.drawable.ic_comment);
-            tabContentDescriptions.add(R.string.comments_tab_description);
-        }
-
+        // Bottom tab bar is removed: default directly to Related Videos on the watch screen,
+        // while Comments & Description open as draggable M3 bottom sheets.
         if (showRelatedItems && binding.relatedItemsLayout == null) {
             // temp empty fragment. will be updated in handleResult
             pageAdapter.addFragment(EmptyFragment.newInstance(false), RELATED_TAB_TAG);
@@ -1115,26 +1135,11 @@ public final class VideoDetailFragment
             tabContentDescriptions.add(R.string.related_items_tab_description);
         }
 
-        if (showDescription) {
-            // temp empty fragment. will be updated in handleResult
-            pageAdapter.addFragment(EmptyFragment.newInstance(false), DESCRIPTION_TAB_TAG);
-            tabIcons.add(R.drawable.ic_description);
-            tabContentDescriptions.add(R.string.description_tab_description);
-        }
-
         if (pageAdapter.getCount() == 0) {
             pageAdapter.addFragment(EmptyFragment.newInstance(true), EMPTY_TAB_TAG);
         }
         pageAdapter.notifyDataSetUpdate();
-
-        if (pageAdapter.getCount() >= 2) {
-            final int position = pageAdapter.getItemPositionByTitle(selectedTabTag);
-            if (position != -1) {
-                binding.viewPager.setCurrentItem(position);
-            }
-            updateTabIconsAndContentDescriptions();
-        }
-        // the page adapter now contains tabs: show the tab layout
+        binding.viewPager.setCurrentItem(0, false);
         updateTabLayoutVisibility();
     }
 
@@ -1145,13 +1150,7 @@ public final class VideoDetailFragment
      * {@link #tabContentDescriptions}, which are all set in {@link #initTabs()}.
      */
     private void updateTabIconsAndContentDescriptions() {
-        for (int i = 0; i < tabIcons.size(); ++i) {
-            final TabLayout.Tab tab = binding.tabLayout.getTabAt(i);
-            if (tab != null) {
-                tab.setIcon(tabIcons.get(i));
-                tab.setContentDescription(tabContentDescriptions.get(i));
-            }
-        }
+        // Bottom tab bar is permanently hidden on the video watch screen.
     }
 
     private void updateTabs(@NonNull final StreamInfo info) {
@@ -1166,15 +1165,9 @@ public final class VideoDetailFragment
             }
         }
 
-        if (showDescription) {
-            pageAdapter.updateItem(DESCRIPTION_TAB_TAG, new DescriptionFragment(info));
-        }
-
         binding.viewPager.setVisibility(View.VISIBLE);
-        // make sure the tab layout is visible
-        updateTabLayoutVisibility();
+        binding.tabLayout.setVisibility(View.GONE);
         pageAdapter.notifyDataSetUpdate();
-        updateTabIconsAndContentDescriptions();
     }
 
     private boolean shouldShowComments() {
@@ -1189,62 +1182,19 @@ public final class VideoDetailFragment
     }
 
     public void updateTabLayoutVisibility() {
-
         if (binding == null) {
-            //If binding is null we do not need to and should not do anything with its object(s)
             return;
         }
-
-        if (pageAdapter.getCount() < 2 || binding.viewPager.getVisibility() != View.VISIBLE) {
-            // hide tab layout if there is only one tab or if the view pager is also hidden
-            binding.tabLayout.setVisibility(View.GONE);
-        } else {
-            // call `post()` to be sure `viewPager.getHitRect()`
-            // is up to date and not being currently recomputed
-            binding.tabLayout.post(() -> {
-                final var activity = getActivity();
-                if (activity != null) {
-                    final Rect pagerHitRect = new Rect();
-                    binding.viewPager.getHitRect(pagerHitRect);
-
-                    final int height = DeviceUtils.getWindowHeight(activity.getWindowManager());
-                    final int viewPagerVisibleHeight = height - pagerHitRect.top;
-                    // see TabLayout.DEFAULT_HEIGHT, which is equal to 48dp
-                    final float tabLayoutHeight = TypedValue.applyDimension(
-                            TypedValue.COMPLEX_UNIT_DIP, 48, getResources().getDisplayMetrics());
-
-                    if (viewPagerVisibleHeight > tabLayoutHeight * 2) {
-                        // no translation at all when viewPagerVisibleHeight > tabLayout.height * 3
-                        binding.tabLayout.setTranslationY(
-                                Math.max(0, tabLayoutHeight * 3 - viewPagerVisibleHeight));
-                        binding.tabLayout.setVisibility(View.VISIBLE);
-                    } else {
-                        // view pager is not visible enough
-                        binding.tabLayout.setVisibility(View.GONE);
-                    }
-                }
-            });
-        }
+        binding.tabLayout.setVisibility(View.GONE);
     }
 
     public void scrollToTop() {
         binding.appBarLayout.setExpanded(true, true);
-        // notify tab layout of scrolling
         updateTabLayoutVisibility();
     }
 
     public void scrollToComment(final CommentsInfoItem comment) {
-        final int commentsTabPos = pageAdapter.getItemPositionByTitle(COMMENTS_TAB_TAG);
-        final Fragment fragment = pageAdapter.getItem(commentsTabPos);
-        if (!(fragment instanceof CommentsFragment)) {
-            return;
-        }
-
-        // unexpand the app bar only if scrolling to the comment succeeded
-        if (((CommentsFragment) fragment).scrollToComment(comment)) {
-            binding.appBarLayout.setExpanded(false, false);
-            binding.viewPager.setCurrentItem(commentsTabPos, false);
-        }
+        openCommentsBottomSheet();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -1805,6 +1755,9 @@ public final class VideoDetailFragment
         if (binding.detailCommentsPreviewCard != null) {
             binding.detailCommentsPreviewCard.setVisibility(
                     shouldShowComments() ? View.VISIBLE : View.GONE);
+            if (binding.detailCommentsPreviewSubtitle != null) {
+                binding.detailCommentsPreviewSubtitle.setText(R.string.player_comments_preview_hint);
+            }
         }
 
         // Keep both Like and Dislike always visible side-by-side in the split pill tile
@@ -2707,7 +2660,16 @@ public final class VideoDetailFragment
         }
         if (restoreMainSurface && isPlayerAvailable()) {
             player.UIs().get(MainPlayerUi.class)
-                    .ifPresent(VideoPlayerUi::setupVideoSurfaceIfNeeded);
+                    .ifPresent(VideoPlayerUi::reattachVideoSurface);
+            if (binding != null) {
+                binding.playerPlaceholder.post(() -> {
+                    if (isAdded() && isPlayerAvailable()
+                            && bottomSheetState == BottomSheetBehavior.STATE_EXPANDED) {
+                        player.UIs().get(MainPlayerUi.class)
+                                .ifPresent(VideoPlayerUi::reattachVideoSurface);
+                    }
+                });
+            }
         }
     }
 

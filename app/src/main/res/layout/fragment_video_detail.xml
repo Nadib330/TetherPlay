@@ -754,15 +754,16 @@
             android:id="@+id/view_pager"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:paddingBottom="52dp"
+            android:paddingBottom="0dp"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tab_layout"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="0dp"
             android:layout_gravity="bottom|center"
             android:background="?attr/colorSurfaceContainer"
+            android:visibility="gone"
             app:elevation="4dp"
             app:tabBackground="?attr/colorSurfaceContainer"
             app:tabGravity="fill"

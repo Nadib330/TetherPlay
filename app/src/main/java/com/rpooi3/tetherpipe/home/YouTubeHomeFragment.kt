@@ -211,6 +211,21 @@ class YouTubeHomeFragment : Fragment(), BackPressable {
 
         infoListAdapter.setOnStreamSelectedListener(object : OnClickGesture<StreamInfoItem> {
             override fun selected(selectedItem: StreamInfoItem) {
+                if (selectedItem.isShortFormContent || NavigationHelper.isShortUrl(selectedItem.url)) {
+                    val videoId = NavigationHelper.extractYouTubeVideoId(selectedItem.url)
+                    if (videoId != null) {
+                        NavigationHelper.openShortsScreen(
+                            requireContext(),
+                            requireActivity().supportFragmentManager,
+                            videoId,
+                            selectedItem.name,
+                            selectedItem.uploaderName,
+                            selectedItem.uploaderUrl,
+                            selectedItem.thumbnails.firstOrNull()?.url
+                        )
+                        return
+                    }
+                }
                 NavigationHelper.openVideoDetailFragment(
                     requireContext(),
                     requireActivity().supportFragmentManager,

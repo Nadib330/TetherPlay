@@ -102,7 +102,7 @@
                                 android:paddingTop="5dp"
                                 android:paddingEnd="12dp"
                                 android:paddingBottom="5dp"
-                                android:text="2.3.1"
+                                android:text="2.3.2"
                                 android:textColor="?attr/colorOnPrimaryContainer"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />

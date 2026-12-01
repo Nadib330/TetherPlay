@@ -375,6 +375,23 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
 
     private void onStreamSelected(final StreamInfoItem selectedItem) {
         onItemSelected(selectedItem);
+        if (selectedItem.isShortFormContent()
+                || NavigationHelper.isShortUrl(selectedItem.getUrl())) {
+            final String videoId = NavigationHelper.extractYouTubeVideoId(selectedItem.getUrl());
+            if (videoId != null) {
+                final String thumb = !selectedItem.getThumbnails().isEmpty()
+                        ? selectedItem.getThumbnails().get(0).getUrl() : null;
+                NavigationHelper.openShortsScreen(
+                        requireContext(),
+                        requireActivity().getSupportFragmentManager(),
+                        videoId,
+                        selectedItem.getName(),
+                        selectedItem.getUploaderName(),
+                        selectedItem.getUploaderUrl(),
+                        thumb);
+                return;
+            }
+        }
         NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
                 selectedItem.getServiceId(), selectedItem.getUrl(), selectedItem.getName(),
                 null, false);

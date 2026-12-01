@@ -213,8 +213,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void setMainToolbarVisible(final boolean visible) {
-        if (toolbarLayoutBinding != null) {
-            toolbarLayoutBinding.appBarLayout.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (toolbarLayoutBinding == null) {
+            return;
+        }
+        toolbarLayoutBinding.appBarLayout.setExpanded(true, false);
+        toolbarLayoutBinding.appBarLayout.setVisibility(visible ? View.VISIBLE : View.GONE);
+
+        final View holder = findViewById(R.id.fragment_holder);
+        if (holder != null) {
+            final ViewGroup.LayoutParams rawLp = holder.getLayoutParams();
+            if (rawLp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams) {
+                final androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams lp =
+                        (androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams) rawLp;
+                if (visible) {
+                    if (!(lp.getBehavior()
+                            instanceof com.google.android.material.appbar.AppBarLayout.ScrollingViewBehavior)) {
+                        lp.setBehavior(
+                                new com.google.android.material.appbar.AppBarLayout.ScrollingViewBehavior());
+                        holder.setLayoutParams(lp);
+                    }
+                } else {
+                    if (lp.getBehavior() != null) {
+                        lp.setBehavior(null);
+                        holder.setLayoutParams(lp);
+                    }
+                    holder.setTranslationY(0f);
+                    if (holder.getTop() != 0) {
+                        androidx.core.view.ViewCompat.offsetTopAndBottom(holder, -holder.getTop());
+                    }
+                }
+            }
+            holder.requestLayout();
+        }
+        if (mainBinding != null) {
+            mainBinding.getRoot().requestLayout();
         }
     }
 

@@ -115,6 +115,12 @@ abstract class BasePlayerGestureListener(
         if (DEBUG) {
             Log.d(TAG, "onDoubleTap called with e = [$e]")
         }
+        val allowDoubleTapSeek = androidx.preference.PreferenceManager
+            .getDefaultSharedPreferences(player.context)
+            .getBoolean("litube_gesture_double_tap_seek_key", true)
+        if (!allowDoubleTapSeek) {
+            return true
+        }
 
         onDoubleTap(e, getDisplayPortion(e))
         return true
